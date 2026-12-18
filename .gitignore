@@ -1,0 +1,17 @@
+# Local checkouts, private material and temporary files
+/.local/
+/private/
+/artifacts/
+/build/
+/out/
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+*.log
+*.user
+.vs/
+**/bin/
+**/obj/
