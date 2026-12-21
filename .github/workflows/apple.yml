@@ -1,0 +1,126 @@
+name: Build Deskvia for iOS and macOS
+
+# Push to the build-apple branch (or run by hand) to build an unsigned iOS IPA and a macOS DMG.
+# Both land in the "apple-latest" pre-release; the website downloads are updated separately.
+on:
+  workflow_dispatch:
+  push:
+    branches: [build-apple]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deskvia-apple
+  cancel-in-progress: true
+
+env:
+  OSMIUM_REV: 6cd34d744c05435e2ed60b970f17aa695dfa4513
+  DESKVIA_HOST: deskvia.xydragon.com
+  FLUTTER_VERSION: '3.47.9'
+
+jobs:
+  build:
+    name: Build ${{ matrix.platform }}
+    runs-on: macos-15
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [ios, macos]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Fetch the pinned Osmium source
+        run: |
+          git clone --filter=blob:none https://github.com/OsmiumRemote/Osmium.git .local/osmium
+          git -C .local/osmium checkout --detach "$OSMIUM_REV"
+          git -C .local/osmium submodule update --init --recursive mobile/third_party/mbedtls
+
+      - name: Apply Deskvia changes
+        run: |
+          command -v rsvg-convert >/dev/null || brew install librsvg
+          python3 mobile/prepare.py "$DESKVIA_HOST" apple
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Build unsigned iOS app
+        if: matrix.platform == 'ios'
+        working-directory: build/apple/mobile
+        run: |
+          xcodebuild -version
+          flutter pub get
+          flutter build ios --release --no-codesign --no-pub
+          test "$(xcrun lipo -archs build/ios/iphoneos/Runner.app/Runner)" = arm64
+          stage="$(mktemp -d "$RUNNER_TEMP/ipa.XXXXXX")"
+          mkdir "$stage/Payload"
+          ditto build/ios/iphoneos/Runner.app "$stage/Payload/Runner.app"
+          # Sideloading tools re-sign with the user's Apple ID; strip the placeholder signatures.
+          find "$stage/Payload" -depth \( -name '*.app' -o -name '*.appex' -o -name '*.framework' -o -name '*.dylib' \) -print0 |
+            while IFS= read -r -d '' bundle; do
+              if codesign -d "$bundle" >/dev/null 2>&1; then codesign --remove-signature "$bundle"; fi
+            done
+          mkdir -p "$RUNNER_TEMP/out"
+          ditto -c -k --norsrc --keepParent "$stage/Payload" "$RUNNER_TEMP/out/Deskvia-iOS-unsigned.ipa"
+          unzip -tq "$RUNNER_TEMP/out/Deskvia-iOS-unsigned.ipa"
+
+      - name: Build macOS app
+        if: matrix.platform == 'macos'
+        working-directory: build/apple/mac
+        run: |
+          xcodebuild -version
+          command -v cmake >/dev/null || brew install cmake
+          flutter pub get
+          flutter build macos --release --no-pub
+          app="build/macos/Build/Products/Release/Deskvia.app"
+          lipo "$app/Contents/MacOS/Deskvia" -verify_arch arm64 x86_64
+          codesign --verify --deep --strict "$app"
+          # Launch it like Finder would; a broken signature or entitlement kills it at exec.
+          open -n "$app"
+          sleep 15
+          pgrep -x Deskvia >/dev/null || { echo "::error::Deskvia.app exited right after launch"; exit 1; }
+          pkill -x Deskvia || true
+          image="$RUNNER_TEMP/image"
+          mkdir -p "$image" "$RUNNER_TEMP/out"
+          ditto "$app" "$image/Deskvia.app"
+          cp ../LICENSE ../NOTICE "$image/"
+          ln -s /Applications "$image/Applications"
+          hdiutil create -volname Deskvia -srcfolder "$image" -format UDZO "$RUNNER_TEMP/out/Deskvia-macOS.dmg"
+          hdiutil verify "$RUNNER_TEMP/out/Deskvia-macOS.dmg"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deskvia-${{ matrix.platform }}
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    name: Publish apple-latest
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Replace the pre-release files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd out
+          sha256sum Deskvia-iOS-unsigned.ipa Deskvia-macOS.dmg > SHA256SUMS-apple.txt
+          cat SHA256SUMS-apple.txt
+          gh release view apple-latest >/dev/null 2>&1 ||
+            gh release create apple-latest --prerelease --title "Deskvia iOS / macOS (test build)" \
+              --notes "Unsigned test builds. iOS: install with a sideloading tool and your Apple ID (re-install every 7 days). macOS: right-click Deskvia and choose Open on first launch."
+          gh release upload apple-latest Deskvia-iOS-unsigned.ipa Deskvia-macOS.dmg SHA256SUMS-apple.txt --clobber
