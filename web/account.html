@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的账号 · Deskvia</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script type="module" src="/assets/account.js"></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/assets/logo.svg" alt="">Deskvia</a>
+    <nav class="site-nav" aria-label="主导航">
+      <a href="/#download" class="hide-sm" data-i18n="nav.download">下载</a>
+      <a href="/account" aria-current="page" data-i18n="nav.account">账号</a>
+      <button type="button" class="lang-toggle" data-i18n="lang.switch">English</button>
+    </nav>
+  </div>
+</header>
+
+<main class="account">
+  <div class="account-head">
+    <div>
+      <h1 id="account-name" data-i18n="account.title">我的账号</h1>
+      <p id="account-email"></p>
+    </div>
+    <button type="button" class="btn secondary" id="logout" data-i18n="account.logout">退出登录</button>
+  </div>
+  <section class="panel" aria-labelledby="devices-title">
+    <h2><span id="devices-title" data-i18n="account.devices">我的设备</span><small id="devices-count"></small></h2>
+    <div id="devices"><p class="loading" data-i18n="account.loading">正在加载…</p></div>
+  </section>
+</main>
+</body>
+</html>

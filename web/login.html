@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>登录 · Deskvia</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script type="module" src="/assets/login.js"></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/assets/logo.svg" alt="">Deskvia</a>
+    <nav class="site-nav" aria-label="主导航">
+      <a href="/#download" class="hide-sm" data-i18n="nav.download">下载</a>
+      <a href="/login" aria-current="page" data-i18n="nav.login">登录</a>
+      <button type="button" class="lang-toggle" data-i18n="lang.switch">English</button>
+    </nav>
+  </div>
+</header>
+
+<main class="page-narrow">
+  <section class="card" id="login-card">
+    <h1 data-i18n="login.title">登录 Deskvia</h1>
+    <p class="sub" data-i18n="login.sub">用你的 Deskvia 账号登录，管理已登录的设备。</p>
+    <form id="login-form" novalidate>
+      <div class="field">
+        <label for="email" data-i18n="login.email">邮箱</label>
+        <input id="email" name="email" type="email" autocomplete="username" required inputmode="email" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="password" data-i18n="login.password">密码</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <label class="check">
+        <input id="agree" type="checkbox">
+        <span><span data-i18n="login.agree.before">我已阅读并同意</span> <a href="/api/legal/terms" target="_blank" rel="noopener" data-i18n="footer.terms">用户协议</a> <span data-i18n="login.agree.and">和</span> <a href="/api/legal/privacy" target="_blank" rel="noopener" data-i18n="footer.privacy">隐私政策</a></span>
+      </label>
+      <p class="form-error" id="login-error" role="alert"></p>
+      <button class="btn" type="submit" id="login-submit" data-i18n="login.submit">登录</button>
+    </form>
+    <p class="notice" data-i18n="login.notice">Deskvia 内测中，暂不开放注册。需要账号请联系邀请你的人。</p>
+  </section>
+
+  <section class="card" id="twofa-card" hidden>
+    <h1 data-i18n="login.2fa.title">两步验证</h1>
+    <p class="sub" data-i18n="login.2fa.sub">打开验证器应用，输入 6 位验证码。</p>
+    <form id="twofa-form" novalidate>
+      <div class="field">
+        <label for="code" data-i18n="login.2fa.code">验证码</label>
+        <input id="code" class="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}" required>
+      </div>
+      <p class="form-error" id="twofa-error" role="alert"></p>
+      <button class="btn" type="submit" id="twofa-submit" data-i18n="login.2fa.submit">验证</button>
+    </form>
+  </section>
+</main>
+
+<dialog class="captcha-dialog" id="captcha-dialog" aria-labelledby="captcha-title">
+  <h2 id="captcha-title" data-i18n="captcha.title">确认你不是自动程序</h2>
+  <p data-i18n="captcha.body">完成下面的验证后会自动继续登录。</p>
+  <iframe id="captcha-frame" title="Captcha"></iframe>
+  <button type="button" class="btn secondary" id="captcha-cancel" data-i18n="captcha.cancel">取消</button>
+</dialog>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deskvia · Windows 远程协助</title>
+<meta name="description" content="Deskvia 帮你远程协助朋友的 Windows 电脑，或连回自己的电脑。对方确认后才开始，随时可以结束。">
+<link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script type="module" src="/assets/home.js"></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/assets/logo.svg" alt="">Deskvia</a>
+    <nav class="site-nav" aria-label="主导航">
+      <a class="hide-sm" href="#how" data-i18n="nav.how">怎么用</a>
+      <a class="hide-sm" href="#download" data-i18n="nav.download">下载</a>
+      <a href="/login" id="nav-account" data-i18n="nav.login">登录</a>
+      <button type="button" class="lang-toggle" data-i18n="lang.switch">English</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <p class="eyebrow" data-i18n="hero.eyebrow">Windows 远程协助 · 内测中</p>
+        <h1 data-i18n="hero.title">帮朋友看电脑，不用先教他注册账号。</h1>
+        <p class="lede" data-i18n="hero.lede">朋友打开 Deskvia，把设备 ID 和临时密码告诉你。他点“允许”后会话才开始，随时可以结束。你自己的电脑也能加进账号，人在外地照样连回家。</p>
+        <div class="cta-row">
+          <a class="btn" href="/download/Deskvia-Setup-x64.exe" download data-i18n="hero.download">下载 Windows 版</a>
+          <a class="btn secondary" href="/login" data-i18n="hero.login">受邀用户登录</a>
+        </div>
+      </div>
+
+      <figure class="ticket animate" id="ticket" data-state="request" aria-describedby="ticket-caption">
+        <p class="ticket-label" data-i18n="ticket.label">本机设备 ID</p>
+        <p class="device-id" aria-label="318 902 457">
+          <span><i>3</i><i>1</i><i>8</i></span>
+          <span><i>9</i><i>0</i><i>2</i></span>
+          <span><i>4</i><i>5</i><i>7</i></span>
+        </p>
+        <div class="ticket-row">
+          <span><span data-i18n="ticket.password">临时密码</span> · <span data-i18n="ticket.password.note">每次会话后更换</span></span>
+          <strong>k7m2q9</strong>
+        </div>
+        <div class="prompt" role="presentation">
+          <div class="prompt-head"><span class="lamp"></span><span class="prompt-title" id="prompt-title" data-i18n="ticket.request">林晓 请求协助这台电脑</span></div>
+          <div class="prompt-actions"><span data-i18n="ticket.deny">拒绝</span><span class="allow" data-i18n="ticket.allow">允许本次</span></div>
+          <div class="session-bar"><span><span data-i18n="ticket.timer">会话进行中</span> · <span id="ticket-timer">00:00</span></span><span class="end" data-i18n="ticket.end">结束</span></div>
+        </div>
+        <figcaption class="ticket-caption" id="ticket-caption" data-i18n="ticket.caption">示意图：被协助的一方会看到这样的确认提示。</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section" id="how">
+    <div class="wrap">
+      <h2 data-i18n="how.title">协助一次，三步</h2>
+      <p class="intro" data-i18n="how.intro">被协助的一方不需要账号，也不需要改任何设置。</p>
+      <ol class="steps">
+        <li><h3 data-i18n="how.1.title">朋友打开 Deskvia</h3><p data-i18n="how.1.body">免安装版双击就能运行，界面上显示本机的设备 ID 和临时密码。</p></li>
+        <li><h3 data-i18n="how.2.title">把设备 ID 和密码告诉你</h3><p data-i18n="how.2.body">微信、电话都行。临时密码只对这一次会话有效。</p></li>
+        <li><h3 data-i18n="how.3.title">他点允许，你开始操作</h3><p data-i18n="how.3.body">会话期间屏幕边缘一直有提示。任何一方都可以随时结束。</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <h2 data-i18n="uses.title">两种用法</h2>
+      <div class="uses">
+        <article class="use">
+          <span class="tag" data-i18n="uses.friend.tag">不需要账号</span>
+          <h3 data-i18n="uses.friend.title">协助朋友和家人</h3>
+          <p data-i18n="uses.friend.body">适合帮长辈装软件、帮朋友排查问题。</p>
+          <ul>
+            <li data-i18n="uses.friend.1">每次协助都要对方当场确认</li>
+            <li data-i18n="uses.friend.2">结束后旧密码失效，不能再连</li>
+            <li data-i18n="uses.friend.3">默认不开放文件传输和无人值守</li>
+          </ul>
+        </article>
+        <article class="use">
+          <span class="tag" data-i18n="uses.own.tag">登录账号</span>
+          <h3 data-i18n="uses.own.title">连回自己的电脑</h3>
+          <p data-i18n="uses.own.body">把家里、公司的电脑登录到同一个账号，在设备列表里直接连接。</p>
+          <ul>
+            <li data-i18n="uses.own.1">每台设备单独授权，可以随时移除</li>
+            <li data-i18n="uses.own.2">网络中断后自动恢复会话</li>
+            <li data-i18n="uses.own.3">主动断开后不会自动重连</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <h2 data-i18n="facts.title">画面不经过我们的服务器</h2>
+      <p class="intro" data-i18n="facts.intro">Deskvia 的服务器只帮两台电脑找到对方。</p>
+      <div class="facts">
+        <div><h3 data-i18n="facts.1.title">优先直连</h3><p data-i18n="facts.1.body">两台电脑能直接连通时，画面、键盘和文件只在它们之间传输。</p></div>
+        <div><h3 data-i18n="facts.2.title">中继尚未开放</h3><p data-i18n="facts.2.body">无法直连的网络暂时连不上。中继服务正在测试，开放前会在这里说明。</p></div>
+        <div><h3 data-i18n="facts.3.title">加密传输</h3><p data-i18n="facts.3.body">客户端和服务器之间的通信全部经过 TLS 加密。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="download">
+    <div class="wrap">
+      <div class="download">
+        <div>
+          <h2 data-i18n="download.title">Windows 客户端</h2>
+          <p class="intro" data-i18n="download.intro">安装后桌面会出现 Deskvia 图标。接受别人帮助不需要账号；发起协助需要受邀账号。</p>
+          <div class="cta-row download-actions">
+            <a class="btn" href="/download/Deskvia-Setup-x64.exe" download data-i18n="download.setup">下载安装版</a>
+            <a class="download-alt" href="/download/Deskvia-Portable-win-x64.zip" download data-i18n="download.portable">免安装版 ZIP</a>
+          </div>
+          <p class="download-note" data-i18n="download.note">测试版暂未签名。如果 Windows 提示“已保护你的电脑”，点“更多信息”，再点“仍要运行”。</p>
+        </div>
+        <dl class="spec">
+          <dt data-i18n="download.status.label">状态</dt><dd><span class="status-chip" data-i18n="download.status">测试版 1.4.0</span></dd>
+          <dt data-i18n="download.system.label">系统</dt><dd data-i18n="download.system">Windows 10 / 11，64 位</dd>
+          <dt data-i18n="download.lang.label">语言</dt><dd data-i18n="download.lang">简体中文、English</dd>
+          <dt data-i18n="download.format.label">大小</dt><dd data-i18n="download.format">约 100 MB，无需管理员权限</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <nav aria-label="法律信息">
+      <a href="/api/legal/terms" data-i18n="footer.terms">用户协议</a>
+      <a href="/api/legal/privacy" data-i18n="footer.privacy">隐私政策</a>
+      <a href="/api/legal/cross-border" data-i18n="footer.crossborder">跨境传输告知</a>
+      <a href="/api/legal/recipients" data-i18n="footer.recipients">第三方服务清单</a>
+    </nav>
+    <span class="copy">© 2026 Deskvia</span>
+  </div>
+</footer>
+</body>
+</html>

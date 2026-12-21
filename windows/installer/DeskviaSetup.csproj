@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Per-user installer: .NET Framework 4.8 ships with Windows 10/11, so the setup runs without anything installed first. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>Deskvia-Setup</AssemblyName>
+    <RootNamespace>DeskviaSetup</RootNamespace>
+    <ApplicationIcon>$(DeskviaIcon)</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Product>Deskvia</Product>
+    <AssemblyTitle>Deskvia Setup</AssemblyTitle>
+    <Version>$(DeskviaVersion)</Version>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="Microsoft.CSharp" />
+    <EmbeddedResource Include="$(DeskviaPayload)" LogicalName="payload.zip" />
+  </ItemGroup>
+</Project>

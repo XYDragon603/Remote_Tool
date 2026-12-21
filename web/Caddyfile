@@ -1,0 +1,28 @@
+# Deskvia website container. Served behind the edge Caddy; plain HTTP on the internal network only.
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	root * /srv
+	encode zstd gzip
+	header {
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), interest-cohort=()"
+		X-Frame-Options DENY
+		-Server
+	}
+	@html path / /login /account
+	header @html Cache-Control "no-cache"
+	header /assets/* Cache-Control "public, max-age=3600"
+	header /download/* Cache-Control "no-cache"
+	header /download/* Content-Disposition "attachment"
+	try_files {path} {path}.html
+	file_server
+	handle_errors {
+		respond "{err.status_code}" {err.status_code}
+	}
+}

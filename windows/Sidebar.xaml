@@ -1,0 +1,168 @@
+            <NavigationView.MenuItems>
+                <!--  Deskvia sidebar: 远程协助 / 我的设备 / 文件传输 / 连接记录, tools folded away. Upstream names are kept for the code-behind.  -->
+                <NavigationViewItemHeader x:Name="NavHeaderThisDevice" Visibility="Collapsed" />
+                <NavigationViewItemHeader x:Name="NavHeaderRemote" Visibility="Collapsed" />
+                <NavigationViewItemHeader x:Name="NavHeaderLan" Visibility="Collapsed" />
+
+                <NavigationViewItem x:Name="NavRemoteConnectItem" Tag="RemoteConnect">
+                    <NavigationViewItem.Icon>
+                        <FontIcon RenderTransformOrigin="0.5,0.5" Glyph="&#xEABB;" FontFamily="{StaticResource FluentIconsFont}">
+                        <FontIcon.RenderTransform><ScaleTransform ScaleX="1.25" ScaleY="1.25" /></FontIcon.RenderTransform>
+                    </FontIcon>
+                    </NavigationViewItem.Icon>
+                    <Grid>
+                        <TextBlock x:Name="NavRemoteConnectLabel" FontFamily="{StaticResource AppGlobalFont}" />
+                        <controls:DevicePresenceLabel x:Name="NavRemoteConnectText" Visibility="Collapsed" />
+                    </Grid>
+                </NavigationViewItem>
+
+                <NavigationViewItem x:Name="NavMyDevicesItem" Tag="MyDevices" SelectsOnInvoked="False" IsExpanded="True">
+                    <NavigationViewItem.Icon>
+                        <FontIcon RenderTransformOrigin="0.5,0.5" Glyph="&#xF35A;" FontFamily="{StaticResource FluentIconsFont}">
+                        <FontIcon.RenderTransform><ScaleTransform ScaleX="1.25" ScaleY="1.25" /></FontIcon.RenderTransform>
+                    </FontIcon>
+                    </NavigationViewItem.Icon>
+                    <TextBlock x:Name="NavMyDevicesText" FontFamily="{StaticResource AppGlobalFont}" />
+                    <NavigationViewItem.MenuItems>
+                        <NavigationViewItem x:Name="NavOverviewItem" Tag="DeviceOverview" HorizontalContentAlignment="Stretch">
+                            <NavigationViewItem.Content>
+                                <controls:DevicePresenceLabel x:Name="NavOverviewLabel" />
+                            </NavigationViewItem.Content>
+                        </NavigationViewItem>
+                    </NavigationViewItem.MenuItems>
+                </NavigationViewItem>
+
+                <NavigationViewItem x:Name="NavFileTransferItem" Tag="DeskviaFiles">
+                    <NavigationViewItem.Icon>
+                        <FontIcon RenderTransformOrigin="0.5,0.5" Glyph="&#xE662;" FontFamily="{StaticResource FluentIconsFont}">
+                        <FontIcon.RenderTransform><ScaleTransform ScaleX="1.25" ScaleY="1.25" /></FontIcon.RenderTransform>
+                    </FontIcon>
+                    </NavigationViewItem.Icon>
+                    <TextBlock x:Name="NavFileTransferText" FontFamily="{StaticResource AppGlobalFont}" />
+                </NavigationViewItem>
+
+                <NavigationViewItem x:Name="NavHistoryItem" Tag="DeskviaHistory">
+                    <NavigationViewItem.Icon>
+                        <FontIcon RenderTransformOrigin="0.5,0.5" Glyph="&#xF47F;" FontFamily="{StaticResource FluentIconsFont}">
+                        <FontIcon.RenderTransform><ScaleTransform ScaleX="1.25" ScaleY="1.25" /></FontIcon.RenderTransform>
+                    </FontIcon>
+                    </NavigationViewItem.Icon>
+                    <TextBlock x:Name="NavHistoryText" FontFamily="{StaticResource AppGlobalFont}" />
+                </NavigationViewItem>
+
+                <NavigationViewItem x:Name="NavToolsItem" Tag="Tools" SelectsOnInvoked="False">
+                    <NavigationViewItem.Icon>
+                        <FontIcon RenderTransformOrigin="0.5,0.5" Glyph="&#xF82F;" FontFamily="{StaticResource FluentIconsFont}">
+                        <FontIcon.RenderTransform><ScaleTransform ScaleX="1.25" ScaleY="1.25" /></FontIcon.RenderTransform>
+                    </FontIcon>
+                    </NavigationViewItem.Icon>
+                    <TextBlock x:Name="NavToolsText" FontFamily="{StaticResource AppGlobalFont}" />
+                    <NavigationViewItem.MenuItems>
+                        <NavigationViewItem x:Name="NavQuickLaunchItem" Tag="QuickLaunch">
+                            <NavigationViewItem.Icon>
+                                <FontIcon RenderTransformOrigin="0.5,0.5" Glyph="&#xF134;" FontFamily="{StaticResource FluentIconsFont}">
+                        <FontIcon.RenderTransform><ScaleTransform ScaleX="1.25" ScaleY="1.25" /></FontIcon.RenderTransform>
+                    </FontIcon>
+                            </NavigationViewItem.Icon>
+                            <Grid>
+                                <TextBlock x:Name="NavQuickLaunchLabel" FontFamily="{StaticResource AppGlobalFont}" />
+                                <controls:DevicePresenceLabel x:Name="NavQuickLaunchText" Visibility="Collapsed" />
+                            </Grid>
+                        </NavigationViewItem>
+                        <NavigationViewItem x:Name="NavGamepadItem" Tag="GamepadMapper">
+                            <NavigationViewItem.Icon>
+                                <FontIcon RenderTransformOrigin="0.5,0.5" Glyph="&#xEEB9;" FontFamily="{StaticResource FluentIconsFont}">
+                        <FontIcon.RenderTransform><ScaleTransform ScaleX="1.25" ScaleY="1.25" /></FontIcon.RenderTransform>
+                    </FontIcon>
+                            </NavigationViewItem.Icon>
+                            <Grid>
+                                <TextBlock x:Name="NavGamepadLabel" FontFamily="{StaticResource AppGlobalFont}" />
+                                <controls:DevicePresenceLabel x:Name="NavGamepadText" Visibility="Collapsed" />
+                            </Grid>
+                        </NavigationViewItem>
+                        <NavigationViewItem x:Name="NavPortMappingItem" Tag="PortMapping">
+                            <NavigationViewItem.Icon>
+                                <FontIcon RenderTransformOrigin="0.5,0.5" Glyph="&#xF18E;" FontFamily="{StaticResource FluentIconsFont}">
+                        <FontIcon.RenderTransform><ScaleTransform ScaleX="1.25" ScaleY="1.25" /></FontIcon.RenderTransform>
+                    </FontIcon>
+                            </NavigationViewItem.Icon>
+                            <Grid>
+                                <TextBlock x:Name="NavPortMappingLabel" FontFamily="{StaticResource AppGlobalFont}" />
+                                <controls:DevicePresenceLabel x:Name="NavPortMappingText" Visibility="Collapsed" />
+                            </Grid>
+                        </NavigationViewItem>
+                        <NavigationViewItem x:Name="NavLanItem" Tag="LanDevices">
+                            <NavigationViewItem.Icon>
+                                <SymbolIcon Symbol="Add" />
+                            </NavigationViewItem.Icon>
+                            <NavigationViewItem.Content>
+                                <TextBlock x:Name="NavLanText" FontFamily="{StaticResource AppGlobalFont}" />
+                            </NavigationViewItem.Content>
+                        </NavigationViewItem>
+                        <NavigationViewItem x:Name="NavLanLibraryItem" Tag="LanLibrary">
+                            <NavigationViewItem.Icon>
+                                <SymbolIcon Symbol="AllApps" />
+                            </NavigationViewItem.Icon>
+                            <NavigationViewItem.Content>
+                                <TextBlock x:Name="NavLanLibraryText" FontFamily="{StaticResource AppGlobalFont}" />
+                            </NavigationViewItem.Content>
+                        </NavigationViewItem>
+                    </NavigationViewItem.MenuItems>
+                </NavigationViewItem>
+            </NavigationView.MenuItems>
+
+            <NavigationView.FooterMenuItems>
+                <NavigationViewItem x:Name="NavMessageCenterItem" Tag="MessageCenter" HorizontalContentAlignment="Stretch">
+                    <NavigationViewItem.Icon>
+                        <SymbolIcon Symbol="Mail" />
+                    </NavigationViewItem.Icon>
+                    <NavigationViewItem.Content>
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="NavMessageCenterText" TextTrimming="CharacterEllipsis" />
+                            <Ellipse x:Name="MessageCenterBadge" Grid.Column="1" Width="8" Height="8"
+                                     VerticalAlignment="Center" Margin="0,0,10,0" Visibility="Collapsed"
+                                     Fill="{ThemeResource SystemFillColorCriticalBrush}" />
+                        </Grid>
+                    </NavigationViewItem.Content>
+                </NavigationViewItem>
+
+                <NavigationViewItem x:Name="NavSettingsItem" Tag="Settings">
+                    <NavigationViewItem.Icon>
+                        <FontIcon RenderTransformOrigin="0.5,0.5" Glyph="&#xF6AA;" FontFamily="{StaticResource FluentIconsFont}">
+                        <FontIcon.RenderTransform><ScaleTransform ScaleX="1.25" ScaleY="1.25" /></FontIcon.RenderTransform>
+                    </FontIcon>
+                    </NavigationViewItem.Icon>
+                    <NavigationViewItem.Content>
+                        <TextBlock x:Name="NavSettingsText"
+                                   FontFamily="{StaticResource AppGlobalFont}"
+                                   TextTrimming="CharacterEllipsis"
+                                   TextWrapping="NoWrap" />
+                    </NavigationViewItem.Content>
+                </NavigationViewItem>
+
+                <NavigationViewItem x:Name="NavAccountItem" Tag="Account" MinHeight="56" Margin="8,6,8,10">
+                    <NavigationViewItem.Content>
+                        <Grid ColumnSpacing="10" Margin="-6,0,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <PersonPicture x:Name="NavAccountAvatar" Width="32" Height="32" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock x:Name="NavAccountText"
+                                           FontFamily="{StaticResource AppGlobalFont}"
+                                           FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis"
+                                           TextWrapping="NoWrap" />
+                                <TextBlock x:Name="NavAccountSubText" FontSize="12"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                            </StackPanel>
+                        </Grid>
+                    </NavigationViewItem.Content>
+                </NavigationViewItem>
+            </NavigationView.FooterMenuItems>
