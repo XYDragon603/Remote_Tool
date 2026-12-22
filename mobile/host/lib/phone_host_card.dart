@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,7 +11,7 @@ import 'package:osmium_mobile/state/app_controller.dart';
 import 'package:osmium_mobile/ui/shared/miuix_dialogs.dart';
 import 'package:osmium_mobile/ui/shared/osmium_ui_kit.dart';
 
-/// "Allow this phone to be controlled", shown on the connect tab.
+/// "Allow this phone to be controlled" on Android, "to be viewed" on iPhone; shown on the connect tab.
 class PhoneHostCard extends ConsumerWidget {
   const PhoneHostCard({super.key});
 
@@ -24,10 +26,14 @@ class PhoneHostCard extends ConsumerWidget {
       fontFamily: OsmiumTheme.fontFamily, fontSize: size, height: 1.45, fontWeight: weight, color: color);
     final secondary = OsmiumColors.textSecondary(isDark);
     final controller = host.controllerName;
+    // Apple lets no app act on the screen of an iPhone.
+    final canOperate = !Platform.isIOS;
 
     Future<void> toggle(bool value) async {
       if (!await host.setEnabled(value) && context.mounted) {
-        showMiuixToast(context, text('需要允许录制屏幕才能被控制', 'Allow screen recording to be controlled'));
+        showMiuixToast(context, canOperate
+            ? text('需要允许录制屏幕才能被控制', 'Allow screen recording to be controlled')
+            : text('屏幕共享没有开始，请点“开始直播”', 'Screen sharing did not start. Tap “Start Broadcast”'));
       }
     }
 
@@ -74,15 +80,21 @@ class PhoneHostCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(text('允许控制本机', 'Let others control this phone'),
+                    Text(canOperate
+                            ? text('允许控制本机', 'Let others control this phone')
+                            : text('允许观看本机屏幕', 'Let others view this screen'),
                         style: style(16, OsmiumColors.textPrimary(isDark), FontWeight.w600)),
                     const SizedBox(height: 2),
                     Text(
                       host.enabled
                           ? text('同账号的设备可以直接连接，其他人需要临时密码和你的同意。',
                               'Devices on your account connect directly. Others need the temporary code and your approval.')
-                          : text('打开后，可以用电脑或另一部手机控制这部手机。',
-                              'Turn on to control this phone from a computer or another phone.'),
+                          : canOperate
+                          ? text('打开后，可以用电脑或另一部手机控制这部手机。',
+                              'Turn on to control this phone from a computer or another phone.')
+                          : text('打开后点“开始直播”，就能在电脑或另一部手机上看到这部手机的屏幕。只能看，不能操作。',
+                              'Turn on and tap “Start Broadcast” to see this screen on a computer or another phone. '
+                                  'Others can watch but not operate it.'),
                       style: style(13, secondary),
                     ),
                   ],
@@ -108,7 +120,7 @@ class PhoneHostCard extends ConsumerWidget {
                 link(text('换一个密码', 'New code'), host.renewCode),
               ],
             ),
-            if (!host.inputEnabled) ...[
+            if (canOperate && !host.inputEnabled) ...[
               const SizedBox(height: 8),
               Container(
                 width: double.infinity,
@@ -141,7 +153,9 @@ class PhoneHostCard extends ConsumerWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Text(text('$controller 正在控制本机', '$controller is controlling this phone'),
+                    child: Text(canOperate
+                            ? text('$controller 正在控制本机', '$controller is controlling this phone')
+                            : text('$controller 正在观看本机屏幕', '$controller is viewing this screen'),
                         style: style(14, OsmiumColors.onlineFg(isDark), FontWeight.w500)),
                   ),
                   link(text('断开连接', 'Disconnect'), host.disconnect),

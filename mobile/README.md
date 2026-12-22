@@ -8,13 +8,11 @@
 - 「关于」页的源码链接指向本项目。
 
 - 登录安全验证页放行 Cloudflare Turnstile（否则 iOS 和 Mac 上是白屏）。
-- 安卓手机可以被控制，见下节。
-
-iPhone 只能作为控制端：苹果不允许任何 App 让别人操作 iPhone。
+- 安卓手机可以被控制，iPhone 可以被观看，见下面两节。
 
 ## 控制安卓手机
 
-代码在 `mobile/host/`，只加入安卓版：`DeskviaHost.cpp`（会话协议）、`PhoneHost.kt`（录屏、H.264 编码、通知）、`RemoteInputService.kt`（无障碍点击和输入）、`lib/`（握手和界面）。
+代码在 `mobile/host/`（`DeskviaHost.cpp` 和 `lib/` 与 iOS 共用）：`DeskviaHost.cpp`（会话协议）、`PhoneHost.kt`（录屏、H.264 编码、通知）、`RemoteInputService.kt`（无障碍点击和输入）、`lib/`（握手和界面）。
 
 使用：在手机「远程协助」页打开「允许控制本机」并同意录制屏幕，再按提示在无障碍设置里打开「Deskvia 远程操控」。侧载安装的 App 在 Android 13 及以上要先到应用信息页选择「允许受限制的设置」。同账号的设备直接连接；用设备 ID 和临时密码连接时每次都要在手机上点「允许」。
 
@@ -26,6 +24,12 @@ iPhone 只能作为控制端：苹果不允许任何 App 让别人操作 iPhone�
 - 手机重启、锁屏（Android 15 QPR1 起）或关闭 App 后要重新打开开关，这是系统规定。
 - 银行、密码等受保护的页面显示为黑屏。
 - 省电设置可能让手机在后台离线，需要把 Deskvia 设为不受限制。
+
+## 观看 iPhone 屏幕
+
+苹果不允许任何 App 让别人操作 iPhone，所以只能看。代码在 `mobile/apple/`：`broadcast/`（系统的屏幕直播扩展，取画面并编码）、`PhoneHost.swift`（App 一侧，后台保活、连接请求）、`BroadcastLink.swift`（两者之间的本机通信）。
+
+使用：在「远程协助」页打开「允许观看本机屏幕」，在系统弹窗里点「开始直播」。侧载时要保留 App 扩展，工具如果问是否移除扩展，选择不移除。iOS 15 上横屏画面不会自动转正。
 
 ## Android
 

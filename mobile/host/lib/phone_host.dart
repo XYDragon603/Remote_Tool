@@ -25,7 +25,7 @@ final phoneHostProvider = ChangeNotifierProvider<PhoneHostController>(
   ),
 );
 
-/// Lets this phone be controlled. The handshake follows Osmium's macOS host
+/// Lets this phone be controlled (Android) or viewed (iPhone). The handshake follows Osmium's macOS host
 /// (mac/lib/services/session/host_session_controller.dart), without audio, files or clipboard.
 class PhoneHostController extends ChangeNotifier with WidgetsBindingObserver {
   PhoneHostController(this._app, this._engine) {
@@ -730,7 +730,7 @@ typedef _DeriveDart = int Function(Pointer<Void>, Pointer<Uint8>, int, Pointer<U
 final _native = _Native();
 
 class _Native {
-  final _lib = DynamicLibrary.open('libosmium_mobile_engine.so');
+  final _lib = Platform.isIOS ? DynamicLibrary.process() : DynamicLibrary.open('libosmium_mobile_engine.so');
   late final _derive = _lib.lookupFunction<_DeriveC, _DeriveDart>('Deskvia_DeriveHostMaterial');
   late final start = _lib.lookupFunction<
       Int32 Function(Pointer<Void>, Pointer<Uint8>, Int32, Int32, Pointer<Pointer<Void>>),
