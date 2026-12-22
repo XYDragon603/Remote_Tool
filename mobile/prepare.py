@@ -86,6 +86,10 @@ def phone():
     # The launch animation draws the upstream mark frame by frame; show the Deskvia logo still instead.
     edit(mobile / 'lib/ui/widgets/osmium_logo_animation.dart',
          ('        OsmiumMotion.reduced(context)) {', '        true) {'))
+    # Automatic bitrate asked for 20 Mbps at 1080p60. On mobile links that produced 200-390 KB frames,
+    # packet loss and encoder restarts that looked like a frozen screen. A manual bitrate is unaffected.
+    edit(mobile / 'lib/core/models/osmium_settings.dart',
+         ('      .clamp(1000, maxBitrateKbps);', '      .clamp(1000, autoBitrate ? 8000 : maxBitrateKbps);'))
     edit(mobile / 'lib/ui/me/about_page.dart',
          ("static const _repoPath = 'OsmiumRemote/Osmium';", f"static const _repoPath = '{REPO}';"))
 
@@ -153,7 +157,12 @@ def apple():
     edit(mac / 'macos/Runner/Configs/AppInfo.xcconfig',
          ('PRODUCT_NAME = Osmium', 'PRODUCT_NAME = Deskvia'),
          ('PRODUCT_BUNDLE_IDENTIFIER = com.osmium.osmiumMac', 'PRODUCT_BUNDLE_IDENTIFIER = com.xydragon.deskvia.mac'),
-         ('Copyright © 2026 com.osmium. All rights reserved.', 'Deskvia Personal, based on Osmium (MIT).'))
+         ('Copyright © 2026 com.osmium. All rights reserved.', 'Deskvia Personal, based on Osmium (Apache 2.0).'))
+    # The embedded clipboard extension must keep the app's bundle ID as its prefix or Xcode rejects it.
+    project = mac / 'macos/Runner.xcodeproj/project.pbxproj'
+    text = project.read_text(encoding='utf-8')
+    assert text.count('com.osmium.osmiumMac.ClipboardFileProvider') == 3
+    project.write_text(text.replace('com.osmium.osmiumMac', 'com.xydragon.deskvia.mac'), encoding='utf-8')
     edit(mac / 'lib/ui/settings/settings_page.dart',
          ("'OsmiumRemote/Osmium',", f"'{REPO}',"),
          ("open('https://github.com/OsmiumRemote/Osmium')", f"open('https://github.com/{REPO}')"))
