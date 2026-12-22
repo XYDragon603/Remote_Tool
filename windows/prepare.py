@@ -46,6 +46,13 @@ edit(project, ('<AssemblyName>Osmium</AssemblyName>',
     '        <Company>Deskvia</Company>\n        <AssemblyTitle>Deskvia</AssemblyTitle>'),
     ('Osmium-cli.exe','Deskvia-cli.exe'))
 replace_section(project, r'<Content Include="..\..\assets\launch', r'<Content Include="..\..\assets\osmium.ico"', '')
+# The version people see is ours. The one sent to the server and the other device stays upstream's, which they check.
+version = (HERE.parent / 'VERSION').read_text(encoding='utf-8').strip()
+edit(project, ('1.4.0.0', version + '.0'))
+edit(core / 'Models/AppVersionInfo.cs', ('    } = ResolveVersion();', '    } = "1.4.0.0";'))
+edit(app / 'Views/SettingsPage.xaml.cs',
+     ('LocalizationService.Format("About_VersionFmt", AppVersionInfo.Current)',
+      f'LocalizationService.Format("About_VersionFmt", "{version}")'))
 edit(app / 'app.manifest', ('name="Osmium.App"', 'name="Deskvia.App"'))
 edit(app / 'Program.cs', ('Osmium-cli.exe','Deskvia-cli.exe'), ('Osmium_startup_crash','Deskvia_startup_crash'),
      ('Osmium_crash','Deskvia_crash'))
@@ -160,6 +167,49 @@ edit(app / 'Views/RemoteSessionWindow.InputAndHooks.cs',
      ('        UpdateVideoSwapChainSize();\n        DispatcherQueue.TryEnqueue(() =>\n',
       '        RemoteHostTitleText.MaxWidth = Math.Clamp(args.Size.Width - 470, 0, 220);\n'
       '        UpdateVideoSwapChainSize();\n        DispatcherQueue.TryEnqueue(() =>\n'))
+# Through the relay server ask for 720p at 30 fps from the first packet, unless a quality is picked by hand.
+shutil.copy(HERE / 'RelayVideoLimit.cs', core / 'Models/RelayVideoLimit.cs')
+shutil.copy(HERE / 'RemoteSessionWindow.RelayLimit.cs', app / 'Views/RemoteSessionWindow.RelayLimit.cs')
+edit(core / 'Network/P2PCoordinator.cs',
+     ('() => NativeMethods.Osmium_AuthenticateClient(transport, authTag, in clientCfg, authTimeoutMs)',
+      '() => AuthenticateVideo(transport, authTag, clientCfg, authTimeoutMs, transportRoute == 4)'),
+     ('() => NativeMethods.Osmium_AuthenticateClient(transport, authTag, in clientCfg, 10000)',
+      '() => AuthenticateVideo(transport, authTag, clientCfg, 10000, true)'))
+edit(core / 'Network/P2PCoordinator.CaptureSettings.cs',
+     ('    private OsmiumClientConfig CreateClientConfig(', '''    // Limits a copy: the session window keeps the quality the user saved.
+    private static int AuthenticateVideo(IntPtr transport, byte[] authTag, OsmiumClientConfig config, int timeoutMs,
+        bool relay)
+    {
+        if (relay)
+        {
+            (config.TargetWidth, config.TargetHeight) = RelayVideoLimit.Size(config.TargetWidth, config.TargetHeight);
+            config.Fps = Math.Min(config.Fps, RelayVideoLimit.Fps);
+            config.BitrateKbps = Math.Min(config.BitrateKbps, RelayVideoLimit.BitrateKbps);
+        }
+        return NativeMethods.Osmium_AuthenticateClient(transport, authTag, in config, timeoutMs);
+    }
+
+    private OsmiumClientConfig CreateClientConfig('''))
+edit(app / 'Views/RemoteSessionWindow.TitleBar.cs',
+     ('        App.Engine.Logging.Info(\n            $"Client SendUpdatedVideoParams:',
+      '        LimitForRelay(ref sendW, ref sendH);\n\n'
+      '        App.Engine.Logging.Info(\n            $"Client SendUpdatedVideoParams:'),
+     ('fps={_currentFps}, bitrate=', 'fps={RequestedFps}, bitrate='),
+     ('            sendH,\n            _currentFps,\n', '            sendH,\n            RequestedFps,\n'))
+edit(app / 'Views/RemoteSessionWindow.xaml.cs',
+     ('                RefreshVideoParamsForRoute(previousRoute == route && copy.RttMs > 0 && copy.LinkSilentMs < 1000);\n',
+      '                RefreshVideoParamsForRoute(previousRoute == route && copy.RttMs > 0 && copy.LinkSilentMs < 1000);\n'
+      '                ShowRelayLimitNotice();\n'))
+edit(app / 'Views/RemoteSessionWindow.MenuAndOsd.cs',
+     ('?.RefreshRate ?? _currentFps;', '?.RefreshRate ?? RequestedFps;'),
+     ('            _currentFps, _hostStatus.Fps > 0 ?', '            RequestedFps, _hostStatus.Fps > 0 ?'),
+     ('            App.Engine.SettingsService.Settings.ClientScalePercent = _targetScalePercent;\n',
+      '            ChoseOnRelay(ref _relaySizeChosen);\n'
+      '            App.Engine.SettingsService.Settings.ClientScalePercent = _targetScalePercent;\n'),
+     ('            if (UpdateEffectiveFps()) SendUpdatedVideoParams();\n',
+      '            if (UpdateEffectiveFps() | ChoseOnRelay(ref _relayFpsChosen)) SendUpdatedVideoParams();\n'),
+     ('            _autoAdjustBitrate = automatic;\n',
+      '            _autoAdjustBitrate = automatic;\n            ChoseOnRelay(ref _relayBitrateChosen);\n'))
 edit(app / 'Views/PeerDevicePage.xaml.cs',
      ('dev is { IsComputerDevice: true, IsOnline: true, AllowRemote: true };',
       'dev is { SupportsRemoteHost: true, IsOnline: true, AllowRemote: true };'),
@@ -310,6 +360,9 @@ localized = {
     'Deskvia_PhoneBack': ('返回', 'Back'),
     'Deskvia_PhoneHome': ('主页', 'Home'),
     'Deskvia_PhoneRecents': ('最近任务', 'Recents'),
+    'Deskvia_RelayLimited': ('正在经服务器中转，已降到 720p、30 帧以保证流畅。可在控制中心里改。',
+                             'Relayed through the server: limited to 720p at 30 fps to stay smooth. '
+                             'Change it in the control center.'),
     'Deskvia_NavMyDevices': ('我的设备', 'My devices'),
     'Deskvia_NavFiles': ('文件传输', 'File transfer'),
     'Deskvia_NavHistory': ('连接记录', 'Connection history'),

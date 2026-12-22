@@ -71,8 +71,21 @@ def rebrand_flutter(app):
         arb.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 
 
+def set_version(app):
+    """The version people see is ours (VERSION). protocolVersion, which the server and the other device check, stays
+    upstream's. The build number must keep rising past upstream's 14 or Android refuses to update."""
+    version = (ROOT / 'VERSION').read_text(encoding='utf-8').strip()
+    major, minor, patch = map(int, version.split('.'))
+    pubspec = app / 'pubspec.yaml'
+    text, count = re.subn(r'(?m)^version: 1\.4\.0\+\d+$', f'version: {version}+{major * 10000 + minor * 100 + patch}',
+                          pubspec.read_text(encoding='utf-8'))
+    assert count == 1
+    pubspec.write_text(text, encoding='utf-8')
+
+
 def phone():
     rebrand_flutter(mobile)
+    set_version(mobile)
     assert json.loads((mobile / 'lib/l10n/app_zh.arb').read_text(encoding='utf-8'))['appTitle'] == 'Deskvia'
     # The bundled SDK_SC_Web face has one heavy weight; use the phone's system fonts.
     edit(mobile / 'lib/core/theme/osmium_theme.dart',
@@ -94,6 +107,28 @@ def phone():
     phone_as_host(mobile)
     share_phone()
     session_rail()
+    limit_relay_video(mobile, (('desiredWidth', 'desiredHeight', 'resolutionSource'), ('desiredFps', 'frameRateSource'),
+                               ('autoBitrate', 'desiredBitrateKbps')), 'OsmiumI18n.current')
+    edit(mobile / 'lib/services/session/remote_session_controller.dart',
+         ('    final previous = _settings;\n    _settings = next;\n',
+          '    final previous = _settings;\n    _noteRelayChoice(previous, next);\n    _settings = next;\n'),
+         ('''    final params = _videoParams(_resolveVideoSettings());
+''', '''    final exclusive = _hostStatus.sessionVirtualDisplay?.exclusive == true;
+    final wanted = _resolveVideoSettings();
+    final params = _videoParams(
+      onRelay && !exclusive && !isExtendedDisplay ? _limitForRelay(wanted) : wanted,
+    );
+'''),
+         ('''    if (!resend) {
+      if (params == previous) return;
+      _lastVideoParams = params;
+    }
+    final preserve = resend || _hostStatus.sessionVirtualDisplay?.exclusive == true;
+''', '''    if (!resend && params == previous) return;
+    _lastVideoParams = params;
+    final preserve = exclusive || (resend && isExtendedDisplay);
+'''),
+         ('    if (!resend &&\n        params.fps != previous?.fps &&', '    if (params.fps != previous?.fps &&'))
     edit(mobile / 'lib/ui/devices/device_detail_page.dart',
          ("'当前设备类型为移动端或网页端，仅电脑端设备支持远程控制。'",
           "'要控制安卓手机，请先在那部手机的 Deskvia 里打开“允许控制本机”。要观看苹果手机，请打开“允许观看本机屏幕”。网页端不支持。'"),
@@ -140,6 +175,17 @@ def session_rail():
 ''' + computer + '                      ],\n' + text[end:]
     view.write_text(text, encoding='utf-8')
     edit(view,
+         # First, because the last ones can be scrolled out of sight on a phone held sideways.
+         ('                : [\n                    SessionRailAction(\n                      icon: Icons.tune_rounded,\n',
+          '''                : [
+                    SessionRailAction(
+                      icon: Icons.logout_rounded,
+                      label: Localizations.localeOf(context).languageCode == 'zh' ? '退出控制' : 'End',
+                      onTap: widget.onDisconnect,
+                    ),
+                    SessionRailAction(
+                      icon: Icons.tune_rounded,
+'''),
          ('          SessionRail(\n            visible: railVisible,\n',
           '          ValueListenableBuilder(\n            valueListenable: widget.signals.hostStatus,\n'
           '            builder: (context, host, _) => SessionRail(\n            visible: railVisible,\n'),
@@ -151,15 +197,71 @@ def session_rail():
 ''', '''                          onTap: widget.onApplyTouchEditing!,
                         ),
                     ],
-                    SessionRailAction(
-                      icon: Icons.logout_rounded,
-                      label: Localizations.localeOf(context).languageCode == 'zh' ? '退出控制' : 'End',
-                      onTap: widget.onDisconnect,
-                    ),
                   ],
           ),
           ),
 '''))
+
+
+def limit_relay_video(app, fields, strings):
+    """Through the relay server ask for 720p at 30 fps from the first packet, unless a quality is picked by hand
+    during the session. The saved quality is left alone and comes back on a direct connection."""
+    shutil.copy(HERE / 'relay_video_limit.dart', app / 'lib/services/session/relay_video_limit.dart')
+    session = app / 'lib/services/session/remote_session_controller.dart'
+    text = session.read_text(encoding='utf-8')
+    # Upstream left size and rate out when the route changed; they now differ by route, so send them again too.
+    text = text.replace('keepSizeAndFps', 'resend')
+    text = re.sub(r"(?m)^(?=import '(?:package:osmium|\.))", "import 'relay_video_limit.dart';\n", text, count=1)
+    assert "import 'relay_video_limit.dart';" in text
+    start = text.index('      OsmiumSettings authSettingsFor(bool relay) {')
+    end = text.index('      Future<(int, String)> authenticate(', start)
+    text = text[:start] + '''      OsmiumSettings authSettingsFor(bool relay) =>
+          relay && !req.extendedDisplay ? _limitForRelay(effectiveSettings) : effectiveSettings;
+''' + text[end:]
+    session.write_text(text, encoding='utf-8')
+    size, fps, bitrate = (' || '.join(f'previous.{f} != next.{f}' for f in names) for names in fields)
+    edit(session,
+         ('  void _sendVideoParams({', f'''  bool _relaySizeChosen = false, _relayFpsChosen = false, _relayBitrateChosen = false;
+  bool _relayLimitNoticeShown = false;
+
+  OsmiumSettings _limitForRelay(OsmiumSettings settings) {{
+    final (width, height) = _relaySizeChosen
+        ? (settings.desiredWidth, settings.desiredHeight)
+        : RelayVideoLimit.size(settings.desiredWidth, settings.desiredHeight);
+    // A larger picture picked by hand needs the data to go with it.
+    final kbps = _relaySizeChosen || _relayBitrateChosen
+        ? settings.streamBitrateKbps
+        : min(settings.streamBitrateKbps, RelayVideoLimit.bitrateKbps);
+    return settings.copyWith(
+      desiredWidth: width,
+      desiredHeight: height,
+      desiredFps: _relayFpsChosen ? null : min(settings.desiredFps, RelayVideoLimit.fps),
+      autoBitrate: false,
+      desiredBitrateKbps: min(kbps, signaling.relayBitrateLimitKbps(_sessionId)),
+    );
+  }}
+
+  void _noteRelayChoice(OsmiumSettings previous, OsmiumSettings next) {{
+    if (_sessionHandle == null || !_isVideoOnRelay) return;
+    if ({size}) _relaySizeChosen = true;
+    if ({fps}) _relayFpsChosen = true;
+    if ({bitrate}) _relayBitrateChosen = true;
+  }}
+
+  void _showRelayLimitNotice() {{
+    if (_relayLimitNoticeShown || !_hasReceivedFirstFrame || isExtendedDisplay || _relaySizeChosen ||
+        _relayFpsChosen || _relayBitrateChosen) {{
+      return;
+    }}
+    _relayLimitNoticeShown = true;
+    _emitToast({strings}.localeName.startsWith('zh')
+        ? '正在经服务器中转，已降到 720p、30 帧以保证流畅。可在画质设置里改。'
+        : 'Relayed through the server: limited to 720p at 30 fps to stay smooth. Change it in the quality settings.');
+  }}
+
+  void _sendVideoParams({{'''),
+         ('      final onRelay = route == 4;\n',
+          '      final onRelay = route == 4;\n      if (onRelay) _showRelayLimitNotice();\n'))
 
 
 def allow_login_check(page):
@@ -553,8 +655,20 @@ def apple():
 
     # macOS: app name, bundle ID, server, links and the icon (Apple's grid leaves about 10% around the tile).
     rebrand_flutter(mac)
+    set_version(mac)
     phone_as_host(mac)
     allow_login_check(mac / 'lib/ui/session/captcha_webview_page.dart')
+    limit_relay_video(mac, (('desiredWidth', 'desiredHeight'), ('desiredFps',), ('autoBitrate', 'desiredBitrateKbps')),
+                      'appStrings')
+    edit(mac / 'lib/services/session/remote_session_controller.dart',
+         ('    if (_settings.captureSystemKeys != next.captureSystemKeys &&\n',
+          '    if (updateVideo) _noteRelayChoice(_settings, next);\n'
+          '    if (_settings.captureSystemKeys != next.captureSystemKeys &&\n'),
+         ('    final settings = screen != null && screen.exclusive && screen.exists\n',
+          '    final wanted = screen != null && screen.exclusive && screen.exists\n'),
+         ('    final preserve = resend || screen?.exclusive == true;\n',
+          '    final preserve = screen?.exclusive == true || (resend && isExtendedDisplay);\n'
+          '    final settings = onRelay && !preserve ? _limitForRelay(wanted) : wanted;\n'))
     edit(mac / 'macos/Runner/Configs/AppInfo.xcconfig',
          ('PRODUCT_NAME = Osmium', 'PRODUCT_NAME = Deskvia'),
          ('PRODUCT_BUNDLE_IDENTIFIER = com.osmium.osmiumMac', 'PRODUCT_BUNDLE_IDENTIFIER = com.xydragon.deskvia.mac'),

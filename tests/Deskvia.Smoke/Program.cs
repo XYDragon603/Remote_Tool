@@ -26,6 +26,9 @@ foreach (var language in new[] {"zh-CN", "en-US"})
         && map["Deskvia_Online"] == (language == "zh-CN" ? "服务器在线" : "Server online")
         && map["Set_LangZh"] == "简体中文" && map["Set_LangEn"] == "English", $"{language} embedded ({map.Count} keys)");
 }
+// Our own version is shown; the one the server and other devices check stays upstream's.
+Check(binary.GetName().Version!.ToString(3) == File.ReadAllText("VERSION").Trim() && AppVersionInfo.Current == "1.4.0.0",
+    "shown version " + binary.GetName().Version!.ToString(3) + ", protocol version " + AppVersionInfo.Current);
 var root = Path.Combine(Path.GetTempPath(), "deskvia-smoke-" + Guid.NewGuid().ToString("N"));
 using var log = new LoggingService(root);
 var profile = new SettingsService(root);
@@ -53,6 +56,10 @@ static bool CanHost(string os, bool allow) => new AccountDeviceDto { OsVersion =
 Check(CanHost("Android", true) && !CanHost("Android", false) && CanHost("ios", true) && !CanHost("ios", false) && !CanHost("Web", true)
     && CanHost("Windows 11", false), "phones that allow control are offered");
 var url = settings.SignalingServerUrl;
+// Through the relay the request fits 720p, never grows a smaller choice, and keeps an upright shape upright.
+Check(RelayVideoLimit.Size(0, 0) == (1280, 720) && RelayVideoLimit.Size(1728, 1080) == (1280, 720)
+    && RelayVideoLimit.Size(1080, 1920) == (720, 1280) && RelayVideoLimit.Size(896, 560) == (896, 560),
+    "relay picture limit");
 Check(url.StartsWith("wss://") && url == SignalingClient.NormalizeServerUrl("") &&
       AccountService.ResolveServiceBaseUri(url).Host == new Uri(url).Host, "default WSS and account host agree");
 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
