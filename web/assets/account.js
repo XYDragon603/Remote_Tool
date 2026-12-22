@@ -1,5 +1,5 @@
-import { initLanguageToggle, t } from "./i18n.js?v=inv1";
-import { accountGet, logout, readSession, ApiError, createAccount, clearSession, invites } from "./api.js?v=inv1";
+import { initLanguageToggle, t } from "./i18n.js?v=ext1";
+import { accountGet, logout, readSession, ApiError, createAccount, clearSession, invites } from "./api.js?v=ext1";
 
 initLanguageToggle();
 if (!readSession()?.stoken) location.replace("/login");
