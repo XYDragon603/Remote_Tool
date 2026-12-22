@@ -80,6 +80,38 @@ for name in ['AllowRemoteControl','HostAllowRemoteDriverMgmt','HostAllowPrivacyS
 # Do not migrate fresh Personal profiles into the old privacy-screen default.
 edit(core / 'Services/SettingsService.cs',
      ('Settings.HostAllowPrivacyScreen = true;', 'Settings.HostAllowPrivacyScreen = false;'))
+# Clipboard sync is on by default. Existing profiles hold the old default, so switch them on once.
+clip = 'public bool EnableSharedClipboard\n    {\n        get;\n        set;\n    } = '
+edit(model, (clip + 'false;', clip + 'true;'))
+edit(core / 'Services/SettingsService.cs',
+     ('            NormalizeStreamPreferences();\n\n', '''            NormalizeStreamPreferences();
+            if (Settings.SettingsSchemaVersion < 4)
+            {
+                Settings.EnableSharedClipboard = true;
+                foreach (var saved in Settings.RemoteSessionProfiles.Values)
+                    if (saved != null) saved.SharedClipboard = true;
+                Settings.SettingsSchemaVersion = 4;
+            }
+
+'''))
+# An Android phone can be controlled once its owner allows it in the app (mobile/host).
+edit(core / 'Models/AccountModels.cs',
+     ('        IsComputerDevice && !string.Equals(OsVersion?.Trim(), "Web", StringComparison.OrdinalIgnoreCase);',
+      '        (IsComputerDevice && !string.Equals(OsVersion?.Trim(), "Web", StringComparison.OrdinalIgnoreCase)) ||\n'
+      '        (AllowRemote && OsVersion?.Contains("android", StringComparison.OrdinalIgnoreCase) == true);'))
+edit(app / 'Views/PeerDevicePage.xaml.cs',
+     ('dev is { IsComputerDevice: true, IsOnline: true, AllowRemote: true };',
+      'dev is { SupportsRemoteHost: true, IsOnline: true, AllowRemote: true };'),
+     ('        bool showExtDisplayDock = canActAsExtDisplay && isMobilePeer;',
+      '        bool showExtDisplayDock = canActAsExtDisplay && isMobilePeer;\n'
+      '        bool cannotHost = !dev.SupportsRemoteHost;'),
+     ('ColDockViewOnly.Width = isMobilePeer', 'ColDockViewOnly.Width = cannotHost'),
+     ('DockViewOnlyBtn.Visibility = isMobilePeer', 'DockViewOnlyBtn.Visibility = cannotHost'),
+     ('MenuConnectItem.Visibility = isMobilePeer', 'MenuConnectItem.Visibility = cannotHost'),
+     ('MenuViewOnlyItem.Visibility = isMobilePeer', 'MenuViewOnlyItem.Visibility = cannotHost'))
+edit(app / 'Views/PeerDevicePage.ActionsAndWallpaper.cs',
+     ('device is not { IsComputerDevice: true, IsOnline: true, AllowRemote: true } ||',
+      'device is not { SupportsRemoteHost: true, IsOnline: true, AllowRemote: true } ||'))
 # No third-party IP lookup, upstream updater or service install UI in the portable build.
 replace_section(core / 'Network/RouteIpv4Resolver.cs', '    private static readonly string[] Sources',
                 '    private static readonly HttpClient', '    private static readonly string[] Sources = [];\n\n')
@@ -106,14 +138,19 @@ repo = 'https://github.com/XYDragon603/Remote_Tool'
 edit(app / 'Views/SettingsPage.xaml.cs', ('https://github.com/OsmiumRemote/OsmiumWeb','https://github.com/OsmiumRemote/Osmium#readme'),
      ('"https://github.com/OsmiumRemote/Osmium"', f'"{repo}"'))
 edit(app / 'Views/AccountPage.OAuth.cs', ('https://github.com/OsmiumRemote/Osmium/releases/latest', repo))
+# The bundled SDK_SC_Web face has a single 650 weight, so every heading and label looks equally heavy.
+# Use the Windows UI faces instead: Segoe UI Variable for Latin and digits, Microsoft YaHei UI for Chinese.
+system_font = 'Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI'
+for name in ('App.xaml', 'Styles/OsmiumDesignSystem.xaml'):
+    edit(app / name, ('/Assets/zh-cn-l.ttf#SDK_SC_Web', system_font))
 for name in ('LaunchSplashControl.xaml', 'LaunchSplashControl.xaml.cs'):
     shutil.copyfile(HERE / name, app / 'Controls' / name)
 replace_section(app / 'Controls/OsmiumLogoControl.xaml', '    <Viewbox', '</UserControl>',
                 '    <Image Source="ms-appx:///Assets/osmium_logo.png" Stretch="Uniform" />\n')
 edit(app / 'MainWindow.xaml', ('<controls:OsmiumLogoControl Width="18" Height="18" />',
-    '''<controls:OsmiumLogoControl Width="22" Height="22" />'''),
-    ('<TextBlock x:Name="AppNameText" FontSize="13"', '<TextBlock x:Name="AppNameText" FontSize="15"'),
-    ('OpenPaneLength="218"', 'OpenPaneLength="248"'),
+    '''<controls:OsmiumLogoControl Width="32" Height="32" />'''),
+    ('<TextBlock x:Name="AppNameText" FontSize="13"', '<TextBlock x:Name="AppNameText" FontSize="20"'),
+    ('OpenPaneLength="218"', 'OpenPaneLength="240"'),
     ('            </StackPanel>\n        </Grid>\n\n\n        <NavigationView',
      '''                <Border Background="#1A1745C7" CornerRadius="5" Padding="7,2" VerticalAlignment="Center">
                     <TextBlock x:Name="EditionText" FontSize="11" FontWeight="SemiBold" />
@@ -123,6 +160,16 @@ edit(app / 'MainWindow.xaml', ('<controls:OsmiumLogoControl Width="18" Height="1
 
 
         <NavigationView'''))
+edit(app / 'MainWindow.xaml',
+    ('x:Name="TitleBarRow" Height="44"', 'x:Name="TitleBarRow" Height="56"'),
+    ('Property="MinHeight" Value="42"', 'Property="MinHeight" Value="48" />\n                        <Setter Property="FontSize" Value="15"'),
+    ('Opacity="0.063"', 'Opacity="0.14"'),
+    ('Color="#55FFFFFF"', 'Color="#F6FAFF"'))
+shell = app / 'MainWindow.xaml'
+light = shell.read_text(encoding='utf8')
+for brush in ['NavigationViewDefaultPaneBackground', 'NavigationViewExpandedPaneBackground']:
+    light = light.replace(f'x:Key="{brush}" Color="Transparent"', f'x:Key="{brush}" Color="#E5EFFF"', 1)
+shell.write_text(light, encoding='utf8')
 edit(app / 'MainWindow.xaml.cs', ('AppNameText.Text = Title = LocalizationService.GetString("App_Name");',
      'AppNameText.Text = Title = LocalizationService.GetString("App_Name");\n'
      '        EditionText.Text = LocalizationService.GetString("Deskvia_Edition");'),
@@ -155,6 +202,25 @@ edit(app / 'Views/RemoteConnectPage.xaml.cs', ('            .ToList();\n\n      
 shutil.copyfile(HERE / 'RemoteConnectPage.xaml', app / 'Views/RemoteConnectPage.xaml')
 edit(core / 'Network/SignalingClient.cs', ('    private int _lastSignalingRttMs;\n',
      '    private int _lastSignalingRttMs;\n    public int LastSignalingRttMs => Volatile.Read(ref _lastSignalingRttMs);\n'))
+# One "Allow" covers automatic retries by the same device for two minutes, so a bad network does not
+# bring up the prompt again on every attempt.
+shutil.copyfile(HERE / 'P2PCoordinator.Approval.cs', core / 'Network/P2PCoordinator.Approval.cs')
+edit(core / 'Network/P2PCoordinator.HostSession.cs',
+     ('                    if (ConfirmIncomingConnectionAsync is { } confirmIncoming)\n'
+      '                        allowed = await confirmIncoming(args, requestedViewOnly, approvalTimeout.Token).WaitAsync(approvalTimeout.Token);\n',
+      '                    if (RecentlyApproved(peerId, args.ControllerUserId, requestedViewOnly))\n'
+      '                    {\n'
+      '                        _log.Info($"Approval still valid for {peerId}; not asking again");\n'
+      '                        allowed = true;\n'
+      '                    }\n'
+      '                    else if (ConfirmIncomingConnectionAsync is { } confirmIncoming)\n'
+      '                    {\n'
+      '                        allowed = await confirmIncoming(args, requestedViewOnly, approvalTimeout.Token).WaitAsync(approvalTimeout.Token);\n'
+      '                        if (allowed) RememberApproval(peerId, args.ControllerUserId, requestedViewOnly);\n'
+      '                    }\n'),
+     ('            wasEstablished = _hostSessionEstablished;\n',
+      '            wasEstablished = _hostSessionEstablished;\n'
+      '            SettleApproval(peerId, wasEstablished, expectedSessionId == null, notifyEndedReason);\n'))
 accent = ('            <Color x:Key="SystemAccentColor">#1E52DB</Color>\n'
           '            <Color x:Key="SystemAccentColorLight1">#3D6BE6</Color>\n'
           '            <Color x:Key="SystemAccentColorLight2">#7FA2F5</Color>\n'
@@ -200,9 +266,11 @@ localized = {
     'Deskvia_Online': ('服务器在线', 'Server online'),
     'Deskvia_Connecting': ('正在连接服务器', 'Connecting'),
     'Deskvia_Offline': ('服务器离线', 'Server offline'),
-    'Deskvia_ServerRtt': ('延迟 {0} ms', 'Latency {0} ms'),
-    'Deskvia_HostOffHint': ('已关闭协助，别人无法连接这台电脑。需要别人帮忙时打开右上角开关。',
-                            'Remote help is off, so nobody can connect to this PC. Turn it on when you need help.'),
+    'Deskvia_ServerRtt': ('{0} ms', '{0} ms'),
+    'Deskvia_Reconnect': ('重新连接', 'Reconnect'),
+    'Deskvia_HostOffHint': ('协助已关闭。打开下方开关后会显示临时密码。',
+                            'Turn on remote help below to show the one-time password.'),
+    'Deskvia_CopyId': ('复制设备 ID', 'Copy device ID'),
     'Deskvia_RecentConnect': ('连接', 'Connect'),
     'Deskvia_JustNow': ('刚刚', 'Just now'),
     'Deskvia_MinutesAgo': ('{0} 分钟前', '{0} min ago'),
@@ -213,8 +281,8 @@ localized = {
     'Assist_AllowRemote': ('允许他人协助', 'Allow remote help'),
     'Assist_MyDeviceId': ('设备 ID', 'Device ID'),
     'Assist_VerifyMethod': ('验证方式', 'Verification'),
-    'Assist_OptTemp': ('仅临时密码', 'One-time password only'),
-    'Assist_OptTempConfirm': ('临时密码 + 本机确认', 'One-time password + approval'),
+    'Assist_OptTemp': ('临时密码', 'Password only'),
+    'Assist_OptTempConfirm': ('密码 + 本机确认', 'Password + approval'),
     'Assist_OptFixed': ('固定密码', 'Fixed password'),
     'Assist_CodePrefix': ('临时密码', 'One-time password'),
     'Assist_CopyShare': ('复制 ID 和密码', 'Copy ID and password'),
@@ -222,8 +290,14 @@ localized = {
     'Assist_PartnerId': ('对方设备 ID', 'Their device ID'),
     'Assist_PartnerIdPlaceholder': ('输入对方设备 ID', 'Enter their device ID'),
     'Assist_PartnerCode': ('密码', 'Password'),
-    'Assist_PartnerCodePlaceholder': ('输入对方的临时密码或固定密码', 'Enter their one-time or fixed password'),
-    'Assist_ShareClipboardFmt': ('Deskvia 设备 ID：{0}　密码：{1}', 'Deskvia device ID: {0} · Password: {1}'),
+    'Assist_PartnerCodePlaceholder': ('输入临时密码', 'Enter password'),
+    'Assist_ShareClipboardFmt': (
+        '请用 Deskvia 远程协助我：\n设备 ID：{0}\n密码：{1}\n\n'
+        '打开 Deskvia，在「协助他人」里输入上面的设备 ID 和密码，点「发起连接」。\n'
+        f'还没装 Deskvia？免费下载（Windows）：https://{host}/#download',
+        'Please help me with Deskvia remote assistance:\nDevice ID: {0}\nPassword: {1}\n\n'
+        'Open Deskvia, enter the device ID and password under "Help someone", then click Connect.\n'
+        f'No Deskvia yet? Free download for Windows: https://{host}/#download'),
     'Assist_ConnectBtn': ('发起连接', 'Connect'),
     'Assist_RecentTitle': ('最近连接', 'Recent connections'),
     'Assist_NoRecent': ('还没有连接记录。输入对方的设备 ID 和临时密码，就能发起第一次协助。',
@@ -236,7 +310,7 @@ localized = {
     'Conn_VerifyingDirect': ('已建立直连，正在校验密码…', 'Direct link ready, checking password…'),
     'Conn_InvalidCode': ('密码不正确，对方拒绝了连接', 'Incorrect password. The connection was refused.'),
     'Conn_AuthTimeout': ('密码校验超时', 'Password check timed out'),
-    'Conn_ResumeInterrupted': ('与 {0} 的连接已中断，点击重新连接', 'Connection to {0} was interrupted. Click to reconnect.'),
+    'Conn_ResumeInterrupted': ('{0} · 连接中断', '{0} · Connection lost'),
     'About_ProductFamily': ('Deskvia 个人版', 'Deskvia Personal'),
     'About_OsmiumRepository': ('XYDragon603/Remote_Tool',)*2,
     'About_WebProject': ('上游项目', 'Upstream project'),
@@ -247,6 +321,10 @@ localized = {
                                 f'Leave blank to use {host}. Changes apply on save.'),
     'Assist_LoginRequiredHint': ('登录 Deskvia 账号后即可发起协助', 'Sign in to your Deskvia account to start a session'),
     'Set_Language': ('界面语言 / Language', 'Language / 界面语言'),
+    # Shorter English nav labels so they fit the 240 px sidebar.
+    'Nav_GamepadMapper': ('手柄映射', 'Gamepad'),
+    'Nav_PortMapping': ('端口映射', 'Ports'),
+    'Nav_LocalDeviceBadge': ('本机', 'This PC'),
 }
 tables = []
 for index, locale in enumerate(('zh-CN','en-US')):

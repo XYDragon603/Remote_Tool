@@ -1,0 +1,72 @@
+#!/bin/sh
+set -eu
+umask 077
+cd /
+test "$(id -u)" = 0
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub | grep -F '__FINGERPRINT__'
+keys=/home/azureuser/.ssh/authorized_keys
+if test -f "$keys" && grep -q ' deskvia-blue-once$' "$keys"; then
+    sed -i '/ deskvia-blue-once$/d' "$keys"
+fi
+echo "Temporary upload key removed or already absent"
+u=deskvia-publish
+home=/var/lib/deskvia-publish
+base=/opt/deskvia/web
+state=$base/.publish
+for d in "$base" "$base/site" "$base/site/assets" "$base/site/download"; do
+    test -d "$d" && test "$(realpath "$d")" = "$d" || { echo "Check $d"; exit 1; }
+done
+if ! id "$u" >/dev/null 2>&1; then
+    test ! -e "$home"
+    useradd --system --user-group --no-create-home --home-dir "$home" --shell /bin/sh "$u"
+fi
+test "$(getent passwd "$u" | cut -d: -f6)" = "$home"
+test "$(id -Gn "$u")" = "$u"
+test "$(id -u "$u")" != 0
+install -d -o root -g root -m 755 "$home" "$home/.ssh"
+install -d -o "$u" -g "$u" -m 700 "$state"
+if ! command -v setfacl >/dev/null; then
+    tools=$(mktemp -d /var/tmp/deskvia-acl.XXXXXXXX)
+    trap 'rm -rf -- "$tools"' EXIT
+    cd "$tools"
+    apt-get -qq download acl
+    dpkg-deb -x ./acl_*.deb ./binroot
+    PATH="$tools/binroot/usr/bin:$tools/binroot/bin:$PATH"
+    export PATH
+    cd /
+    setfacl --version
+fi
+for d in /opt/deskvia "$base"; do
+    if ! runuser -u "$u" -- test -x "$d"; then
+        setfacl -m "u:$u:--x" "$d"
+    fi
+done
+for d in "$base/site" "$base/site/assets" "$base/site/download"; do
+    setfacl -m "u:$u:rwx" "$d"
+done
+cat > "$home/receiver.new" <<'PYTHON_END'
+__RECEIVER__
+PYTHON_END
+echo '__RECEIVER_SHA__  /var/lib/deskvia-publish/receiver.new' | sha256sum -c -
+chmod 644 "$home/receiver.new"
+mv "$home/receiver.new" "$home/receiver.py"
+src=/home/azureuser/dv-blue.tar
+if test -f "$src" && test ! -L "$src"; then
+    tmp=$(mktemp "$base/.upload-XXXXXX")
+    runuser -u azureuser -- head -c 213370880 "$src" > "$tmp"
+    if echo "__CACHE_HASH__  $tmp" | sha256sum -c -; then
+        chown "$u:$u" "$tmp"
+        mv -T "$tmp" "$state/blue.tar"
+        runuser -u azureuser -- rm -f "$src"
+    else
+        rm -f "$tmp"
+        echo "Cache skipped, use fresh upload"
+    fi
+fi
+runuser -u "$u" -- env SSH_ORIGINAL_COMMAND=status /usr/bin/python3 -I "$home/receiver.py"
+cat > "$home/.ssh/authorized_keys.new" <<'KEY_END'
+restrict,command="/usr/bin/python3 -I /var/lib/deskvia-publish/receiver.py" __PUBLIC_KEY__
+KEY_END
+chmod 644 "$home/.ssh/authorized_keys.new"
+mv "$home/.ssh/authorized_keys.new" "$home/.ssh/authorized_keys"
+echo DESKVIA_SSH_READY

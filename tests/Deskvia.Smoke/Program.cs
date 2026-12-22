@@ -33,6 +33,25 @@ var settings = profile.Settings;
 Check(!settings.AllowRemoteControl && !settings.AllowLanRemoteControl && settings.RequireApprovalDialog
     && !settings.HostAllowRemoteDriverMgmt && !settings.HostAllowPrivacyScreen && !settings.AutoInstallUsbIp
     && !settings.AutoInstallHidMaestro && settings.EnableEncryption, "fresh profile and approval defaults");
+// Clipboard sync is on by default, once for profiles saved with the old default, and a later choice sticks.
+Check(settings.EnableSharedClipboard, "clipboard sync on for a fresh profile");
+var olderRoot = Path.Combine(root, "older");
+Directory.CreateDirectory(olderRoot);
+File.WriteAllText(Path.Combine(olderRoot, "settings.json"),
+    """{"settingsSchemaVersion":3,"enableSharedClipboard":false,"remoteSessionProfiles":{"123456789":{"sharedClipboard":false}}}""");
+var older = new SettingsService(olderRoot);
+Check(older.Settings.EnableSharedClipboard && older.Settings.RemoteSessionProfiles["123456789"].SharedClipboard,
+    "older profile gets clipboard sync");
+older.Settings.EnableSharedClipboard = false;
+older.Settings.RemoteSessionProfiles["123456789"].SharedClipboard = false;
+older.SaveSettings();
+older = new SettingsService(olderRoot);
+Check(!older.Settings.EnableSharedClipboard && !older.Settings.RemoteSessionProfiles["123456789"].SharedClipboard,
+    "clipboard sync stays off once turned off");
+// Phones are offered for control only while their owner allows it; iPhones and browsers never.
+static bool CanHost(string os, bool allow) => new AccountDeviceDto { OsVersion = os, AllowRemote = allow }.SupportsRemoteHost;
+Check(CanHost("Android", true) && !CanHost("Android", false) && !CanHost("ios", true) && !CanHost("Web", true)
+    && CanHost("Windows 11", false), "phones that allow control are offered");
 var url = settings.SignalingServerUrl;
 Check(url.StartsWith("wss://") && url == SignalingClient.NormalizeServerUrl("") &&
       AccountService.ResolveServiceBaseUri(url).Host == new Uri(url).Host, "default WSS and account host agree");

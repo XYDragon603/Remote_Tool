@@ -1,5 +1,5 @@
-import { initLanguageToggle, applyStrings, t } from "./i18n.js";
-import { readSession } from "./api.js";
+import { initLanguageToggle, applyStrings, t } from "./i18n.js?v=inv1";
+import { readSession } from "./api.js?v=inv1";
 
 initLanguageToggle();
 
@@ -10,24 +10,35 @@ if (readSession()?.stoken) {
   applyStrings(accountLink.parentElement);
 }
 
-// Signature moment: the consent prompt is accepted once, then the session lamp lights and a timer runs.
-const ticket = document.getElementById("ticket");
-const title = document.getElementById("prompt-title");
-const timer = document.getElementById("ticket-timer");
-const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-function goLive() {
-  ticket.dataset.state = "live";
-  title.dataset.i18n = "ticket.live";
-  title.textContent = t("ticket.live");
-  const started = Date.now() - (reduced ? 12000 : 0);
-  const tick = () => {
-    const s = Math.floor((Date.now() - started) / 1000);
-    timer.textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-  };
-  tick();
-  if (!reduced) setInterval(tick, 1000);
+// WeChat's built-in browser often breaks or renames downloads, so point people to a normal one.
+if (/MicroMessenger/i.test(navigator.userAgent)) {
+  document.getElementById("in-wechat").hidden = false;
+  const button = document.getElementById("wechat-copy");
+  button.addEventListener("click", async () => {
+    const copied = await copyText(location.origin + "/#download");
+    button.dataset.i18n = copied ? "wechat.copied" : "wechat.manual";
+    button.textContent = t(button.dataset.i18n, { host: location.host });
+  });
+  document.addEventListener("deskvia:lang", () => {
+    button.textContent = t(button.dataset.i18n, { host: location.host });
+  });
 }
 
-if (reduced) goLive();
-else setTimeout(goLive, 2600);
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // Older WeChat versions have no clipboard API.
+    const box = document.createElement("textarea");
+    box.value = text;
+    box.readOnly = true;
+    box.className = "visually-hidden";
+    document.body.append(box);
+    box.select();
+    box.setSelectionRange(0, text.length);
+    const copied = document.execCommand("copy");
+    box.remove();
+    return copied;
+  }
+}

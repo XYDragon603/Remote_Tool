@@ -8,8 +8,8 @@ root = Path(__file__).resolve().parent.parent
 upstream = root / '.local/osmium/native/deps'
 ffmpeg = Path(sys.argv[1])
 src = root / 'build/personal/src/Osmium.App/bin/x64/Release/net10.0-windows10.0.26100.0/win-x64'
-artifacts = root / 'artifacts'
-artifacts.mkdir(exist_ok=True)
+artifacts = root / 'artifacts' / (sys.argv[2] if len(sys.argv) > 2 else '')
+artifacts.mkdir(parents=True, exist_ok=True)
 name = 'Deskvia-Personal-win-x64'
 out = artifacts / (name + '.zip')
 folders = {'assets','controls','en-us','licenses','microsoft.ui.xaml','styles','views','zh-cn'}

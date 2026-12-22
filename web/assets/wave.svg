@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 280" preserveAspectRatio="none">
+<defs>
+<linearGradient id="a" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".15" stop-color="#55eaff"/><stop offset=".48" stop-color="#1688ff"/><stop offset="1" stop-color="#effaff"/></linearGradient>
+<filter id="b" x="-10%" width="120%" y="-50%" height="200%"><feGaussianBlur stdDeviation="16"/></filter>
+<path id="p" d="M-40 115 C430 447 600 57 944 129 S1280 120 1500 0 L1500 335H-40Z"/>
+</defs>
+<use href="#p" fill="url(#a)" filter="url(#b)"/>
+<path d="M-40 120 Q220 291 590 161 T1180 110 Q1370 127 1490 32V320H-40Z" fill="url(#a)" opacity=".5"/>
+<g fill="none" stroke="white" opacity=".52">
+<path d="M0 87 C410 410 600 -107 910 101 S1260 225 1440 20" stroke-width="0.65"/>
+<path d="M0 91 C410 403 600 -89 910 104 S1260 220 1440 26" stroke-width="0.65"/>
+<path d="M0 95 C410 396 600 -71 910 107 S1260 215 1440 32" stroke-width="3"/>
+<path d="M0 99 C410 389 600 -53 910 110 S1260 210 1440 38" stroke-width="0.65"/>
+<path d="M0 103 C410 382 600 -35 910 113 S1260 205 1440 44" stroke-width="0.65"/>
+<path d="M0 107 C410 375 600 -17 910 116 S1260 200 1440 50" stroke-width="0.65"/>
+<path d="M0 111 C410 368 600 1 910 119 S1260 195 1440 56" stroke-width="0.65"/>
+<path d="M0 115 C410 361 600 19 910 122 S1260 190 1440 62" stroke-width="0.65"/>
+<path d="M0 119 C410 354 600 37 910 125 S1260 185 1440 68" stroke-width="0.65"/>
+<path d="M0 123 C410 347 600 55 910 128 S1260 180 1440 74" stroke-width="0.65"/>
+<path d="M0 127 C410 340 600 73 910 131 S1260 175 1440 80" stroke-width="0.65"/>
+<path d="M0 131 C410 333 600 91 910 134 S1260 170 1440 86" stroke-width="0.65"/>
+<path d="M0 135 C410 326 600 109 910 137 S1260 165 1440 92" stroke-width="0.65"/>
+<path d="M0 139 C410 319 600 127 910 140 S1260 160 1440 98" stroke-width="0.65"/>
+<path d="M0 143 C410 312 600 145 910 143 S1260 155 1440 104" stroke-width="0.65"/>
+<path d="M0 147 C410 305 600 163 910 146 S1260 150 1440 110" stroke-width="0.65"/>
+<path d="M0 151 C410 298 600 181 910 149 S1260 145 1440 116" stroke-width="0.65"/>
+<path d="M0 155 C410 291 600 199 910 152 S1260 140 1440 122" stroke-width="0.65"/>
+</g></svg>

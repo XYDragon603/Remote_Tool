@@ -6,8 +6,8 @@
 <title>我的账号 · Deskvia</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/assets/site.css">
-<script type="module" src="/assets/account.js"></script>
+<link rel="stylesheet" href="/assets/site.css?v=inv1">
+<script type="module" src="/assets/account.js?v=inv1"></script>
 </head>
 <body>
 <header class="site-header">
@@ -22,17 +22,42 @@
 </header>
 
 <main class="account">
-  <div class="account-head">
+  <div class="account-head"><div class="avatar" aria-hidden="true"></div>
     <div>
       <h1 id="account-name" data-i18n="account.title">我的账号</h1>
       <p id="account-email"></p>
     </div>
     <button type="button" class="btn secondary" id="logout" data-i18n="account.logout">退出登录</button>
   </div>
+  <a class="getclient" href="/#download"><span data-i18n="blue.download">下载 Windows 版</span> ↗</a>
   <section class="panel" aria-labelledby="devices-title">
     <h2><span id="devices-title" data-i18n="account.devices">我的设备</span><small id="devices-count"></small></h2>
     <div id="devices"><p class="loading" data-i18n="account.loading">正在加载…</p></div>
   </section>
+  <section class="panel invites" id="invites" aria-labelledby="invites-title" hidden>
+    <h2><span id="invites-title" data-i18n="invite.title">邀请码</span><button type="button" class="btn" id="invite-create" data-i18n="invite.create">生成邀请码</button></h2>
+    <p class="invite-help" data-i18n="invite.help">把邀请链接发给朋友，对方就能自己注册。每个邀请码只能用一次，7 天内有效。</p>
+    <output id="invite-result" aria-live="polite"></output>
+    <div id="invite-list"></div>
+  </section>
+  <details class="panel provision" id="provision" hidden>
+    <summary><span data-i18n="admin.title">创建普通账号</span><small data-i18n="admin.badge">管理员</small></summary>
+    <form id="create-account" autocomplete="off">
+      <p data-i18n="admin.help">新用户可直接登录，不会收到邀请邮件。请通过安全渠道交付密码。</p>
+      <div class="fields">
+        <div class="field"><label for="new-email" data-i18n="admin.email">登录邮箱</label>
+          <input id="new-email" type="email" maxlength="254" autocomplete="off" required></div>
+        <div class="field"><label for="new-name" data-i18n="admin.name">用户名</label>
+          <input id="new-name" maxlength="32" required></div>
+        <div class="field"><label for="new-password" data-i18n="admin.password">密码（12–128 个字符）</label>
+          <input id="new-password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></div>
+        <div class="field"><label for="new-repeat" data-i18n="admin.repeat">确认密码</label>
+          <input id="new-repeat" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></div>
+      </div>
+      <button class="btn" type="submit" data-i18n="admin.create">创建账号</button>
+      <output id="create-result" aria-live="polite"></output>
+    </form>
+  </details>
 </main>
 </body>
 </html>

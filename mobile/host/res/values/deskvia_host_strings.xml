@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="host_channel">Remote control of this phone</string>
+    <string name="host_request_channel">Connection requests</string>
+    <string name="host_ready">This phone can be controlled remotely</string>
+    <string name="host_controlled">%1$s is controlling this phone</string>
+    <string name="host_stop">Turn off</string>
+    <string name="host_disconnect">Disconnect</string>
+    <string name="host_request_title">Allow remote control?</string>
+    <string name="host_request_message">%1$s wants to view and control this phone. Only allow people you know.</string>
+    <string name="host_allow">Allow</string>
+    <string name="host_decline">Decline</string>
+    <string name="host_input_name">Deskvia remote control</string>
+    <string name="host_input_description">Lets a computer or phone connected through Deskvia tap, swipe and type on this phone. It acts only while a remote session you allowed is running.</string>
+</resources>

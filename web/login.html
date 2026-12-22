@@ -6,8 +6,8 @@
 <title>登录 · Deskvia</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/assets/site.css">
-<script type="module" src="/assets/login.js"></script>
+<link rel="stylesheet" href="/assets/site.css?v=inv1">
+<script type="module" src="/assets/login.js?v=inv1"></script>
 </head>
 <body>
 <header class="site-header">
@@ -22,6 +22,7 @@
 </header>
 
 <main class="page-narrow">
+  <aside class="welcome"><h2><span data-i18n="blue.a">远在千里，</span><br><em><span data-i18n="blue.b">近在桌面。</span></em></h2><div class="art key"></div></aside>
   <section class="card" id="login-card">
     <h1 data-i18n="login.title">登录 Deskvia</h1>
     <p class="sub" data-i18n="login.sub">用你的 Deskvia 账号登录，管理已登录的设备。</p>
@@ -41,7 +42,42 @@
       <p class="form-error" id="login-error" role="alert"></p>
       <button class="btn" type="submit" id="login-submit" data-i18n="login.submit">登录</button>
     </form>
-    <p class="notice" data-i18n="login.notice">Deskvia 内测中，暂不开放注册。需要账号请联系邀请你的人。</p>
+    <p class="notice" data-i18n="login.notice">Deskvia 内测中，注册需要邀请码。</p>
+    <p class="notice"><a href="#invite" data-i18n="register.link">有邀请码？注册账号</a></p>
+  </section>
+
+  <section class="card" id="register-card" hidden>
+    <h1 data-i18n="register.title">注册 Deskvia</h1>
+    <p class="sub" data-i18n="register.sub">邀请码由邀请你的人提供，只能使用一次。</p>
+    <form id="register-form" novalidate>
+      <div class="field">
+        <label for="invite" data-i18n="register.invite">邀请码</label>
+        <input id="invite" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" required>
+      </div>
+      <div class="field">
+        <label for="reg-email" data-i18n="login.email">邮箱</label>
+        <input id="reg-email" type="email" autocomplete="username" inputmode="email" spellcheck="false" maxlength="254" required>
+      </div>
+      <div class="field">
+        <label for="reg-name" data-i18n="admin.name">用户名</label>
+        <input id="reg-name" type="text" autocomplete="nickname" maxlength="32" required>
+      </div>
+      <div class="field">
+        <label for="reg-password" data-i18n="admin.password">密码（12–128 个字符）</label>
+        <input id="reg-password" type="password" autocomplete="new-password" maxlength="128" required>
+      </div>
+      <div class="field">
+        <label for="reg-repeat" data-i18n="admin.repeat">确认密码</label>
+        <input id="reg-repeat" type="password" autocomplete="new-password" maxlength="128" required>
+      </div>
+      <label class="check">
+        <input id="reg-agree" type="checkbox">
+        <span><span data-i18n="login.agree.before">我已阅读并同意</span> <a href="/api/legal/terms" target="_blank" rel="noopener" data-i18n="footer.terms">用户协议</a> <span data-i18n="login.agree.and">和</span> <a href="/api/legal/privacy" target="_blank" rel="noopener" data-i18n="footer.privacy">隐私政策</a></span>
+      </label>
+      <p class="form-error" id="register-error" role="alert"></p>
+      <button class="btn" type="submit" id="register-submit" data-i18n="register.submit">注册</button>
+    </form>
+    <p class="notice"><a href="#" data-i18n="register.back">已有账号？登录</a></p>
   </section>
 
   <section class="card" id="twofa-card" hidden>
