@@ -263,8 +263,9 @@ private final class Scaler {
   func upright(_ picture: CVPixelBuffer, _ orientation: CGImagePropertyOrientation) -> CVPixelBuffer? {
     let turn: CFString?
     switch orientation {
-    case .left, .leftMirrored: turn = kVTRotation_CCW90
-    case .right, .rightMirrored: turn = kVTRotation_CW90
+    // The other way round showed landscape upside down on a real iPhone.
+    case .left, .leftMirrored: turn = kVTRotation_CW90
+    case .right, .rightMirrored: turn = kVTRotation_CCW90
     case .down, .downMirrored: turn = kVTRotation_180
     default: turn = nil
     }

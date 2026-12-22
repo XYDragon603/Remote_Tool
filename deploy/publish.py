@@ -79,11 +79,11 @@ def verify(hashes):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('mode', choices=['init', 'status', 'test', 'web', 'full', 'rollback', 'verify'])
-    parser.add_argument('--setup', type=Path, default=BUILD / 'setup-r8/Deskvia-Setup.exe')
-    parser.add_argument('--zip', type=Path, default=ROOT / 'artifacts/r8-20261222/Deskvia-Personal-win-x64.zip')
-    parser.add_argument('--apk', type=Path, default=ROOT / 'artifacts/android/r2/Deskvia-Android-r2.apk')
-    parser.add_argument('--dmg', type=Path, default=ROOT / 'artifacts/apple/526eb28/Deskvia-macOS.dmg')
-    parser.add_argument('--ipa', type=Path, default=ROOT / 'artifacts/apple/526eb28/Deskvia-iOS-unsigned.ipa')
+    parser.add_argument('--setup', type=Path, default=BUILD / 'setup-r11/Deskvia-Setup.exe')
+    parser.add_argument('--zip', type=Path, default=ROOT / 'artifacts/r11-20261222/Deskvia-Personal-win-x64.zip')
+    parser.add_argument('--apk', type=Path, default=ROOT / 'artifacts/android/r4/Deskvia-Android-1.4.0.apk')
+    parser.add_argument('--dmg', type=Path, default=ROOT / 'artifacts/apple/8b11c0c/Deskvia-macOS.dmg')
+    parser.add_argument('--ipa', type=Path, default=ROOT / 'artifacts/apple/8b11c0c/Deskvia-iOS-unsigned.ipa')
     args = parser.parse_args()
     BUILD.mkdir(exist_ok=True)
     if args.mode == 'init':

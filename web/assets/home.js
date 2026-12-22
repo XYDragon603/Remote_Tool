@@ -1,5 +1,5 @@
-import { initLanguageToggle, applyStrings, t } from "./i18n.js?v=inv1";
-import { readSession } from "./api.js?v=inv1";
+import { initLanguageToggle, applyStrings, t } from "./i18n.js?v=ext1";
+import { readSession } from "./api.js?v=ext1";
 
 initLanguageToggle();
 

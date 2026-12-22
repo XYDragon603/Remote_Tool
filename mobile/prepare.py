@@ -93,6 +93,7 @@ def phone():
     allow_login_check(mobile / 'lib/ui/auth/captcha_webview_page.dart')
     phone_as_host(mobile)
     share_phone()
+    session_rail()
     edit(mobile / 'lib/ui/devices/device_detail_page.dart',
          ("'当前设备类型为移动端或网页端，仅电脑端设备支持远程控制。'",
           "'要控制安卓手机，请先在那部手机的 Deskvia 里打开“允许控制本机”。要观看苹果手机，请打开“允许观看本机屏幕”。网页端不支持。'"),
@@ -101,6 +102,64 @@ def phone():
           "                'To view an iPhone, turn on “Let others view this screen”. Web clients are not supported.'"))
     edit(mobile / 'lib/ui/me/about_page.dart',
          ("static const _repoPath = 'OsmiumRemote/Osmium';", f"static const _repoPath = '{REPO}';"))
+
+
+def session_rail():
+    """A visible way out of a session, and Back, Home and Recents while controlling an Android phone. The phone
+    reads those as mouse buttons; see host/RemoteInputService.kt."""
+    edit(mobile / 'lib/core/models/host_status.dart',
+         ("    this.lastAction = '',\n", "    this.lastAction = '',\n    this.platform = '',\n"),
+         ('  final String lastAction;\n', '  final String lastAction;\n  final String platform;\n'),
+         ("      lastAction: (json['lastAction'] ?? '').toString(),\n",
+          "      lastAction: (json['lastAction'] ?? '').toString(),\n"
+          "      platform: (json['platform'] ?? '').toString(),\n"))
+    edit(mobile / 'lib/ui/session/widgets/session_signals.dart',
+         ('          a.streamWidth == b.streamWidth &&\n',
+          '          a.platform == b.platform &&\n          a.streamWidth == b.streamWidth &&\n'))
+    view = mobile / 'lib/ui/session/widgets/session_view.dart'
+    text = view.read_text(encoding='utf-8')
+    start = text.index("                      if (widget.onOpenTouchSchemePicker != null)\n                        SessionRailAction(")
+    end = text.index('                      if (widget.touchEditing &&\n', start)
+    computer = text[start:end]
+    assert computer.count('SessionRailAction(') == 3 and 'WinKeys.tab' in computer
+    text = text[:start] + '''                      if (host.platform == 'android') ...[
+                        for (final (icon, zh, en, button) in const [
+                          (Icons.arrow_back_rounded, '返回', 'Back', 3),
+                          (Icons.home_outlined, '主页', 'Home', 2),
+                          (Icons.layers_outlined, '最近任务', 'Recents', 5),
+                        ])
+                          SessionRailAction(
+                            icon: icon,
+                            label: Localizations.localeOf(context).languageCode == 'zh' ? zh : en,
+                            onTap: () {
+                              widget.controller.sendMouseButton(button, true);
+                              widget.controller.sendMouseButton(button, false);
+                            },
+                          ),
+                      ] else ...[
+''' + computer + '                      ],\n' + text[end:]
+    view.write_text(text, encoding='utf-8')
+    edit(view,
+         ('          SessionRail(\n            visible: railVisible,\n',
+          '          ValueListenableBuilder(\n            valueListenable: widget.signals.hostStatus,\n'
+          '            builder: (context, host, _) => SessionRail(\n            visible: railVisible,\n'),
+         ('''                          onTap: widget.onApplyTouchEditing!,
+                        ),
+                    ],
+                  ],
+          ),
+''', '''                          onTap: widget.onApplyTouchEditing!,
+                        ),
+                    ],
+                    SessionRailAction(
+                      icon: Icons.logout_rounded,
+                      label: Localizations.localeOf(context).languageCode == 'zh' ? '退出控制' : 'End',
+                      onTap: widget.onDisconnect,
+                    ),
+                  ],
+          ),
+          ),
+'''))
 
 
 def allow_login_check(page):
