@@ -10,11 +10,11 @@
 
     <Page.Resources>
         <LinearGradientBrush x:Key="DeskviaHostOnBrush" StartPoint="0,0" EndPoint="1,1">
-            <GradientStop Offset="0" Color="#1745C7" />
-            <GradientStop Offset="1" Color="#2563EB" />
+            <GradientStop Offset="0" Color="#0759ED" />
+            <GradientStop Offset="1" Color="#002DA6" />
         </LinearGradientBrush>
         <Style x:Key="DeskviaCardStyle" TargetType="Border">
-            <Setter Property="Padding" Value="28,24" />
+            <Setter Property="Padding" Value="24,22" />
             <Setter Property="CornerRadius" Value="12" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="BorderBrush" Value="{ThemeResource OsmiumCardBorderBrush}" />
@@ -39,39 +39,20 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <VisualStateManager.VisualStateGroups>
-                <VisualStateGroup>
-                    <VisualState x:Name="WideLayout">
-                        <VisualState.StateTriggers>
-                            <AdaptiveTrigger MinWindowWidth="1180" />
-                        </VisualState.StateTriggers>
-                        <VisualState.Setters>
-                            <Setter Target="PartnerCard.(Grid.Row)" Value="0" />
-                            <Setter Target="PartnerCard.(Grid.Column)" Value="1" />
-                            <Setter Target="PartnerColumn.Width" Value="*" />
-                            <Setter Target="CardsGrid.ColumnSpacing" Value="20" />
-                        </VisualState.Setters>
-                    </VisualState>
-                    <VisualState x:Name="NarrowLayout">
-                        <VisualState.StateTriggers>
-                            <AdaptiveTrigger MinWindowWidth="0" />
-                        </VisualState.StateTriggers>
-                    </VisualState>
-                </VisualStateGroup>
-            </VisualStateManager.VisualStateGroups>
-
             <!--  Title and server status  -->
             <Grid ColumnSpacing="16">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <TextBlock x:Name="AssistPageTitle" FontSize="30" FontWeight="Bold" VerticalAlignment="Center" />
+                <TextBlock x:Name="AssistPageTitle" FontSize="32" FontWeight="Bold" VerticalAlignment="Center" />
                 <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
                     <Ellipse x:Name="ServerDot" Width="9" Height="9" VerticalAlignment="Center" />
                     <TextBlock x:Name="ServerState" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
                     <Border x:Name="ServerRttDivider" Width="1" Height="14" Margin="6,0" VerticalAlignment="Center"
                             Background="{ThemeResource OsmiumDividerBrush}" />
+                    <FontIcon x:Name="ServerRttIcon" FontFamily="{StaticResource FluentIconsFont}" FontSize="18" Glyph="&#xF278;"
+                              Foreground="#0BAC7A" VerticalAlignment="Center" />
                     <TextBlock x:Name="ServerRtt" FontSize="14" VerticalAlignment="Center"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     <TextBlock x:Name="ServerHost" Visibility="Collapsed" />
@@ -79,27 +60,33 @@
             </Grid>
 
             <!--  Shown only when a session was interrupted and can be resumed  -->
-            <Button x:Name="ResumeSessionButton" Grid.Row="1" Visibility="Collapsed" Click="ResumeSession_Click"
-                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="18,12" CornerRadius="10"
-                    Background="#FFF6E5" BorderBrush="#F3D9A4" BorderThickness="1" Foreground="#5C3B00">
-                <Button.ContentTemplate>
-                    <DataTemplate>
-                        <Grid ColumnSpacing="12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <FontIcon FontFamily="{StaticResource FluentIconsFont}" FontSize="18" Glyph="&#xF60A;" Foreground="#D97706" />
-                            <TextBlock Grid.Column="1" Text="{Binding}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                            <FontIcon Grid.Column="2" FontFamily="{StaticResource FluentIconsFont}" FontSize="14" Glyph="&#xF2B1;" />
-                        </Grid>
-                    </DataTemplate>
-                </Button.ContentTemplate>
-            </Button>
+            <!--  Interrupted-session banner. The upstream ResumeSessionButton stays as the source of truth:
+                  code sets its Content and Visibility, the banner mirrors both.  -->
+            <Border x:Name="ResumeBanner" Grid.Row="1" Padding="18,10,10,10" CornerRadius="10" BorderThickness="1"
+                    Background="#FFF6E5" BorderBrush="#F6D9A0"
+                    Visibility="{x:Bind ResumeSessionButton.Visibility, Mode=OneWay}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon FontFamily="{StaticResource FluentIconsFont}" FontSize="20" Glyph="&#xE774;" Foreground="#E08A00" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="#3D2A00"
+                               Text="{x:Bind (x:String)ResumeSessionButton.Content, Mode=OneWay}" />
+                    <Button x:Name="ResumeActionButton" Grid.Column="2" Padding="16,6" CornerRadius="6" Click="ResumeSession_Click"
+                            Background="White" BorderBrush="#1745C7" BorderThickness="1" Foreground="#1745C7" FontWeight="SemiBold" />
+                    <Button x:Name="ResumeDismissButton" Grid.Column="3" Style="{StaticResource DeskviaIconButtonStyle}" Click="DismissResume_Click">
+                        <FontIcon FontFamily="{StaticResource FluentIconsFont}" FontSize="14" Glyph="&#xF36A;" Foreground="#6B5A3A" />
+                    </Button>
+                    <Button x:Name="ResumeSessionButton" Width="0" Height="0" Padding="0" MinWidth="0" MinHeight="0" Opacity="0"
+                            IsTabStop="False" Visibility="Collapsed" Click="ResumeSession_Click" />
+                </Grid>
+            </Border>
 
             <!--  This device + help someone  -->
-            <Grid x:Name="CardsGrid" Grid.Row="2" ColumnSpacing="0" RowSpacing="20">
+            <Grid x:Name="CardsGrid" SizeChanged="CardsGrid_SizeChanged" Grid.Row="2" ColumnSpacing="0" RowSpacing="20">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition x:Name="PartnerColumn" Width="0" />
@@ -109,7 +96,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Border x:Name="HostCard" CornerRadius="12" Padding="28,24" BorderThickness="1"
+                <Border x:Name="HostCard" CornerRadius="12" Padding="24,22" BorderThickness="1"
                         BorderBrush="{ThemeResource OsmiumCardBorderBrush}" Background="{ThemeResource OsmiumCardBrush}">
                     <Border.Resources>
                         <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#FFFFFF" />
@@ -119,7 +106,34 @@
                         <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPointerOver" Color="#1745C7" />
                         <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPressed" Color="#1745C7" />
                         <SolidColorBrush x:Key="ToggleSwitchStrokeOn" Color="#FFFFFF" />
+                        <SolidColorBrush x:Key="ToggleSwitchStrokeOff" Color="#DEEBFF" />
+                        <SolidColorBrush x:Key="ToggleSwitchKnobFillOff" Color="White" />
                     </Border.Resources>
+                    <Grid>
+                        <Viewbox IsHitTestVisible="False" Width="228" Height="144" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-26,-22">
+                            <Canvas Width="228" Height="144">
+                                <Path Stroke="#664EDFFE" StrokeThickness="0.9" Data="M 0,144 C 84,64 170,142 228,0" />
+                                <Path Stroke="#664EDFFE" StrokeThickness="0.9" Data="M 5,144 C 84,67 170,136 228,4" />
+                                <Path Stroke="#664EDFFE" StrokeThickness="0.9" Data="M 10,144 C 84,70 170,130 228,8" />
+                                <Path Stroke="#664EDFFE" StrokeThickness="0.9" Data="M 15,144 C 84,73 170,124 228,12" />
+                                <Path Stroke="#664EDFFE" StrokeThickness="0.9" Data="M 20,144 C 84,76 170,118 228,16" />
+                                <Path Stroke="#664EDFFE" StrokeThickness="0.9" Data="M 25,144 C 84,79 170,112 228,20" />
+                                <Path Stroke="#664EDFFE" StrokeThickness="0.9" Data="M 30,144 C 84,82 170,106 228,24" />
+                                <Path Stroke="#664EDFFE" StrokeThickness="0.9" Data="M 35,144 C 84,85 170,100 228,28" />
+                                <Path Stroke="#664EDFFE" StrokeThickness="0.9" Data="M 40,144 C 84,88 170,94 228,32" />
+                                <Path Stroke="#664EDFFE" StrokeThickness="0.9" Data="M 45,144 C 84,91 170,88 228,36" />
+                                <Path Stroke="#664EDFFE" StrokeThickness="0.9" Data="M 50,144 C 84,94 170,82 228,40" />
+                                <Path Stroke="#664EDFFE" StrokeThickness="0.9" Data="M 55,144 C 84,97 170,76 228,44" />
+                                <Path Stroke="#664EDFFE" StrokeThickness="0.9" Data="M 60,144 C 84,100 170,70 228,48" />
+                                <Path Stroke="#664EDFFE" StrokeThickness="0.9" Data="M 65,144 C 84,103 170,64 228,52" />
+                                <Path Stroke="#664EDFFE" StrokeThickness="0.9" Data="M 70,144 C 84,106 170,58 228,56" />
+                                <Path Stroke="#664EDFFE" StrokeThickness="0.9" Data="M 75,144 C 84,109 170,52 228,60" />
+                                <Path Stroke="#664EDFFE" StrokeThickness="0.9" Data="M 80,144 C 84,112 170,46 228,64" />
+                                <Path Stroke="#664EDFFE" StrokeThickness="0.9" Data="M 85,144 C 84,115 170,40 228,68" />
+                                <Path Stroke="#664EDFFE" StrokeThickness="0.9" Data="M 90,144 C 84,118 170,34 228,72" />
+                                <Path Stroke="#664EDFFE" StrokeThickness="0.9" Data="M 95,144 C 84,121 170,28 228,76" />
+                            </Canvas>
+                        </Viewbox>
                     <StackPanel Spacing="18">
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions>
@@ -128,18 +142,25 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <FontIcon x:Name="HostIcon" FontFamily="{StaticResource FluentIconsFont}" FontSize="22" Glyph="&#xF35A;" />
-                            <TextBlock x:Name="ThisDeviceHeader" Grid.Column="1" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
-                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                                <TextBlock x:Name="AllowAssistLabel" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                <ToggleSwitch x:Name="AllowRemoteSwitch" Style="{StaticResource OsmiumCompactToggleStyle}"
-                                              Toggled="AllowRemoteSwitch_Toggled" />
-                            </StackPanel>
+                            <TextBlock x:Name="ThisDeviceHeader" Grid.Column="1" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
+
                         </Grid>
 
                         <StackPanel Spacing="2">
                             <TextBlock x:Name="MyDeviceIdLabel" FontSize="14" />
-                            <TextBlock x:Name="MyDeviceIdText" FontSize="44" FontWeight="Bold" IsTextSelectionEnabled="True"
-                                       Text="000 000 000" CharacterSpacing="20" />
+                            <Grid ColumnSpacing="10" HorizontalAlignment="Left">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Viewbox Stretch="Uniform" MaxHeight="58" HorizontalAlignment="Left">
+                                    <TextBlock x:Name="MyDeviceIdText" FontFamily="Segoe UI Variable Display" FontSize="42" FontWeight="Bold" IsTextSelectionEnabled="True"
+                                               Text="000 000 000" CharacterSpacing="15" />
+                                </Viewbox>
+                                <Button Grid.Column="1" x:Name="CopyIdButton" Style="{StaticResource DeskviaIconButtonStyle}" Click="CopyId_Click">
+                                    <FontIcon x:Name="CopyIdIcon" FontFamily="Segoe MDL2 Assets" Glyph="&#xE8C8;" FontSize="19" Foreground="White" />
+                                </Button>
+                            </Grid>
                         </StackPanel>
 
                         <StackPanel x:Name="HostCodeRow" Spacing="4">
@@ -161,18 +182,24 @@
 
                         <Border x:Name="HostDivider" Height="1" Background="#33FFFFFF" />
 
-                        <Grid ColumnSpacing="12">
+                            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                <TextBlock x:Name="AllowAssistLabel" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <ToggleSwitch x:Name="AllowRemoteSwitch" Style="{StaticResource OsmiumCompactToggleStyle}"
+                                              Toggled="AllowRemoteSwitch_Toggled" />
+                            </StackPanel>
+                        <Grid x:Name="HostingOptions" ColumnSpacing="8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock x:Name="VerifyMethodLabel" FontSize="13" VerticalAlignment="Center" />
-                            <ComboBox x:Name="VerifyMethodCombo" Grid.Column="1" MinWidth="200" HorizontalAlignment="Left"
+                            <TextBlock x:Name="VerifyMethodLabel" Visibility="Collapsed" FontSize="13" VerticalAlignment="Center" />
+                            <ComboBox x:Name="VerifyMethodCombo" Grid.Column="1" MinWidth="116" HorizontalAlignment="Stretch"
                                       CornerRadius="6" SelectionChanged="VerifyMethodCombo_SelectionChanged" />
                             <Button x:Name="CopyShareButton" Grid.Column="2" Padding="14,7" CornerRadius="6" Click="CopyInviteBundle_Click" />
                         </Grid>
                     </StackPanel>
+                    </Grid>
                 </Border>
 
                 <Border x:Name="PartnerCard" Grid.Row="1" Style="{StaticResource DeskviaCardStyle}">
@@ -182,22 +209,22 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <FontIcon FontFamily="{StaticResource FluentIconsFont}" FontSize="22" Glyph="&#xF5DA;" />
-                            <TextBlock x:Name="PartnerHeader" Grid.Column="1" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <FontIcon FontFamily="{StaticResource FluentIconsFont}" FontSize="24" Glyph="&#xE48A;" />
+                            <TextBlock x:Name="PartnerHeader" Grid.Column="1" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
                         </Grid>
                         <TextBlock x:Name="PartnerLoginHintText" FontSize="13" TextWrapping="Wrap" Visibility="Collapsed"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         <StackPanel Spacing="6">
-                            <TextBlock x:Name="PartnerIdLabel" FontSize="13" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock x:Name="PartnerIdLabel" Visibility="Collapsed" FontSize="13" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                             <controls:VerticallyAlignedTextBox x:Name="TargetDeviceIdBox" Height="46" FontSize="16" CornerRadius="8"
                                                                VerticalContentAlignment="Center" KeyDown="ConnectInput_KeyDown" />
                         </StackPanel>
                         <StackPanel Spacing="6">
-                            <TextBlock x:Name="PartnerCodeLabel" FontSize="13" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock x:Name="PartnerCodeLabel" Visibility="Collapsed" FontSize="13" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                             <controls:TogglePasswordBox x:Name="TargetAccessCodeBox" Height="46" CornerRadius="8"
                                                         VerticalContentAlignment="Center" KeyDown="ConnectInput_KeyDown" />
                         </StackPanel>
-                        <Button x:Name="ConnectButton" Height="48" HorizontalAlignment="Stretch" Margin="0,6,0,0" CornerRadius="8"
+                        <Button x:Name="ConnectButton" Background="#064EE4" Foreground="White" Height="48" HorizontalAlignment="Stretch" Margin="0,6,0,0" CornerRadius="8"
                                 FontSize="16" FontWeight="SemiBold" Click="ConnectButton_Click" Style="{StaticResource AccentButtonStyle}">
                             <Button.ContentTemplate>
                                 <DataTemplate>
@@ -233,7 +260,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="RecentTitleText" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock x:Name="RecentTitleText" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
                     <!--  Clearing lives on 连接记录; the upstream button stays for the code-behind but is not shown here.  -->
                     <Border Grid.Column="1" Visibility="Collapsed">
                         <Button x:Name="ClearHistoryBtn" Click="ClearHistory_Click">
@@ -278,11 +305,15 @@
                                             <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <Border Width="44" Height="44" CornerRadius="10" Background="#E8EEFF">
-                                            <FontIcon FontFamily="{StaticResource FluentIconsFont}" FontSize="22" Glyph="&#xF35A;" Foreground="#1745C7" />
-                                        </Border>
+                                        <!--  Monitor thumbnail: a wallpaper-like gradient picked from the device ID, so each device keeps its look.  -->
+                                        <StackPanel Width="76" VerticalAlignment="Center">
+                                            <Border Height="46" CornerRadius="4" BorderThickness="3" BorderBrush="#23272F"
+                                                    Background="{x:Bind views:DeskviaFormat.Wallpaper(DeviceId)}" />
+                                            <Border Width="8" Height="5" Background="#3A3F48" />
+                                            <Border Width="30" Height="3" CornerRadius="1.5" Background="#3A3F48" />
+                                        </StackPanel>
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                                            <TextBlock Text="{x:Bind DisplayName}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{x:Bind DisplayName}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                             <TextBlock Text="{x:Bind FormattedId}" FontSize="13" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                         </StackPanel>
                                         <TextBlock Grid.Column="2" MinWidth="110" VerticalAlignment="Center" FontSize="13"

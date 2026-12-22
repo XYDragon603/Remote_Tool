@@ -5,6 +5,8 @@ using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.ServiceProcess;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
@@ -18,6 +20,8 @@ internal static class Program
     private const string AppName = "Deskvia";
     private const string DataFolder = "DeskviaData";
     private const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Deskvia";
+    // Deskvia can register this SYSTEM service from its own folder; while it runs it holds the program files open.
+    private const string ServiceName = "OsmiumSvc";
     private static readonly bool Zh = CultureInfo.CurrentUICulture.Name.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
     private static string T(string zh, string en) => Zh ? zh : en;
 
@@ -57,9 +61,24 @@ internal static class Program
             try
             {
                 if (!CloseRunning(target)) { Close(); return; }
+                bool restartService = false;
+                if (ServiceRunsFrom(target))
+                {
+                    _status.Text = T("正在暂停 Deskvia 后台服务（需要管理员确认）…", "Pausing the Deskvia background service (needs admin approval)…");
+                    if (!await Task.Run(() => RunServiceCommand("stop")))
+                        throw new InvalidOperationException(T("需要管理员确认才能暂停后台服务，请重新运行安装程序并点击“是”。",
+                                                              "Admin approval is needed to pause the background service. Run setup again and choose Yes."));
+                    await Task.Run(() => WaitForStop());
+                    restartService = true;
+                }
                 _status.Text = T("正在安装 Deskvia…", "Installing Deskvia…");
                 var progress = new Progress<double>(v => _bar.Value = (int)(v * 1000));
                 await Task.Run(() => Install(target, progress));
+                if (restartService)
+                {
+                    _status.Text = T("正在恢复 Deskvia 后台服务…", "Restarting the Deskvia background service…");
+                    await Task.Run(() => RunServiceCommand("start"));
+                }
                 _status.Text = T("安装完成，正在启动 Deskvia…", "Installed. Starting Deskvia…");
                 Process.Start(new ProcessStartInfo(Path.Combine(target, AppName + ".exe")) { WorkingDirectory = target, UseShellExecute = true });
                 await Task.Delay(1200);
@@ -92,13 +111,53 @@ internal static class Program
         }
     }
 
+    private static bool ServiceRunsFrom(string target)
+    {
+        using var key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\" + ServiceName);
+        string image = key?.GetValue("ImagePath") as string ?? "";
+        if (image.IndexOf(target, StringComparison.OrdinalIgnoreCase) < 0) return false;
+        using var service = new ServiceController(ServiceName);
+        try { return service.Status != ServiceControllerStatus.Stopped; }
+        catch (InvalidOperationException) { return false; }
+    }
+
+    // Stopping or starting a SYSTEM service needs elevation; returns false when the UAC prompt is declined.
+    private static bool RunServiceCommand(string verb)
+    {
+        try
+        {
+            using var p = Process.Start(new ProcessStartInfo("sc.exe", verb + " " + ServiceName)
+                { Verb = "runas", UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden });
+            p.WaitForExit(30000);
+            return true;
+        }
+        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223) { return false; }
+    }
+
+    private static void WaitForStop()
+    {
+        using var service = new ServiceController(ServiceName);
+        service.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(45));
+        Thread.Sleep(1500); // let the service's helper processes release their file handles
+    }
+
+    // Antivirus scans and exiting processes can hold a file for a moment after it is released.
+    private static void Retry(Action action)
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            try { action(); return; }
+            catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException) && attempt < 10) { Thread.Sleep(500); }
+        }
+    }
+
     private static void Install(string target, IProgress<double> progress)
     {
         Directory.CreateDirectory(target);
         foreach (var entry in new DirectoryInfo(target).EnumerateFileSystemInfos())
         {
             if (entry.Name.Equals(DataFolder, StringComparison.OrdinalIgnoreCase)) continue;
-            if (entry is DirectoryInfo dir) dir.Delete(true); else entry.Delete();
+            Retry(() => { if (entry is DirectoryInfo dir) dir.Delete(true); else entry.Delete(); });
         }
 
         using (var stream = typeof(Program).Assembly.GetManifestResourceStream("payload.zip"))
@@ -112,7 +171,8 @@ internal static class Program
                 string dest = Path.GetFullPath(Path.Combine(target, relative.Replace('/', Path.DirectorySeparatorChar)));
                 if (!dest.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException(files[i].FullName);
                 Directory.CreateDirectory(Path.GetDirectoryName(dest));
-                files[i].ExtractToFile(dest, true);
+                var file = files[i];
+                Retry(() => file.ExtractToFile(dest, true));
                 progress.Report((i + 1) / (double)files.Count);
             }
         }

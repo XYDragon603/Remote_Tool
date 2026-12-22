@@ -16,7 +16,7 @@
                     </Grid>
                 </NavigationViewItem>
 
-                <NavigationViewItem x:Name="NavMyDevicesItem" Tag="MyDevices" SelectsOnInvoked="False" IsExpanded="True">
+                <NavigationViewItem x:Name="NavMyDevicesItem" Tag="MyDevices" SelectsOnInvoked="False" IsExpanded="False">
                     <NavigationViewItem.Icon>
                         <FontIcon RenderTransformOrigin="0.5,0.5" Glyph="&#xF35A;" FontFamily="{StaticResource FluentIconsFont}">
                         <FontIcon.RenderTransform><ScaleTransform ScaleX="1.25" ScaleY="1.25" /></FontIcon.RenderTransform>

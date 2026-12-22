@@ -53,3 +53,11 @@ dotnet build windows\installer\DeskviaSetup.csproj -c Release -o build\setup "-p
 - 公网测试用随机身份注册两个禁止被控的客户端，依次中断测试 WebSocket，等待客户端自动重新注册。没有公网桌面会话、账号登录、屏幕采集、媒体重连或跨境实机测试。
 
 个人测试包未签名，不包含驱动安装包。请只在本人或经授权的设备上使用。
+
+## 账号与双端回归测试
+
+在项目根目录执行。账号测试使用 Node 24、Python 和独立临时 SQLite，读取本机固定版本的 `.local/osmium-server/src`。请先将该服务端的 package.json 和 package-lock.json 复制到 `build/account-test` 并在该目录执行 `npm ci --ignore-scripts`。
+
+- `python -B tests/accounts.py` 仅在本机临时实例开启注册，关闭验证码、邮件及 Redis，创建样例账号后重启为关闭注册的配置，测试受限创建、重复邮箱、非法字段、新用户登录及权限。退出时清理临时实例。请勿将该实例或配置部署到公网。
+- `python -B tests/accounts.py --browser` 额外使用 Python Playwright 和 Chrome，加载工作区网页并连接上述实例，核对中英文、手机宽度下的布局、创建表单和普通账号权限。
+- `python -B tests/native_pair.py` 使用 Windows 便携包内的 OsmiumEngine.dll 和同机两个 UDP 端点，要求本机有私有 IPv4 地址，已安装 Pillow 和 imageio-ffmpeg。测试原生传输认证、键鼠消息和合成画布的 H.264 分片回传。编码、解码和重建端点由测试驱动完成，不采集桌面，不向操作系统派发输入。该测试不能验证真实客户端画面自动重连。
