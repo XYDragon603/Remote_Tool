@@ -189,6 +189,23 @@ article .art { margin:-1% auto -4%; width:92% }
 .device { padding:22px 28px; overflow-wrap:anywhere }
 .device:hover { background:#f5faff }
 .lamp { width:10px; height:10px; border-radius:50%; background:#a2afc2 }
+.invites[hidden] { display:none }
+.invites { margin-top:22px; padding-bottom:12px }
+.invites h2 { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap }
+.invites .btn { font-size:15px; min-height:40px }
+.invites .btn:disabled { opacity:.6; cursor:wait }
+.invite-help { color:var(--muted); font-size:14px; padding:14px 28px 6px }
+.invites output { display:block; padding:4px 28px; font-size:14px; color:#067448; overflow-wrap:anywhere }
+.invite { display:flex; align-items:center; flex-wrap:wrap; gap:6px 18px; padding:12px 28px }
+.invite code { font:650 17px var(--mono); letter-spacing:.04em }
+.invite .meta { color:var(--muted); font-size:14px; margin-right:auto }
+.invite.spent code { color:var(--muted); font-weight:400; text-decoration:line-through }
+.invite .link { font:inherit; font-size:15px; font-weight:600; color:var(--blue); background:none; border:0; padding:8px 4px; cursor:pointer }
+.in-wechat { position:sticky; top:0; z-index:10; background:#fff3cf; color:#4a3200; border-bottom:1px solid #f0d78c; padding:12px 0; font-size:16px; line-height:1.5 }
+.in-wechat[hidden] { display:none }
+.in-wechat .wrap { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:10px 20px }
+.in-wechat button { font:inherit; font-weight:650; color:white; background:var(--blue); border:0; border-radius:8px; min-height:40px; padding:0 18px; cursor:pointer }
+html:has(.in-wechat:not([hidden])) { scroll-padding-top:90px }
 @media(max-width:850px) {
   .hero .wrap,.safety,.pair,.page-narrow { grid-template-columns:minmax(0,1fr); gap:28px }
   .hero .wrap { text-align:center; padding:44px 0 65px }

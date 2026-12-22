@@ -80,12 +80,54 @@ def run(d):
         regular=login(friend,'854221920')
         assert not api(status,token=regular)['can_create_accounts']
         api(create,admin,regular,2001)
+        invites='/api/account/invites'
+        join='/api/auth/register/invite'
+        api(invites,expected=(2001,2002,2010))
+        api(invites,{},expected=(2001,2002,2010))
+        api(invites,token=regular,expected=2001)
+        api(invites,{},regular,2001)
+        code=api(invites,{},token)['code']
+        assert len(code)==12 and [x['code'] for x in api(invites,token=token)['invites']]==[code]
+        guest=dict(email='guest@example.invalid',username='GuestQA',password=secrets.token_hex(14))
+        terms=headers.pop('X-Osmium-Terms')
+        api(join,dict(**guest,invite=code),expected=1016)
+        headers['X-Osmium-Terms']=terms
+        api(join,dict(**guest,invite='A'*12),expected=3008)
+        # A failed sign-up must give the code back.
+        api(join,dict(guest,email=friend['email'],invite=code),expected=2003)
+        api(join,dict(guest,email='bad',invite=code),expected=1004)
+        api(join,dict(guest,password='short',invite=code),expected=1005)
+        # Two people at once: exactly one gets the code.
+        import concurrent.futures
+        def attempt(n):
+            try: return api(join,dict(guest,email=f'guest{n}@example.invalid',invite=code)).get('created')
+            except AssertionError: return None
+        with concurrent.futures.ThreadPoolExecutor(2) as pool: assert sorted(map(bool,pool.map(attempt,range(2))))==[False,True]
+        api(join,dict(**guest,invite=code),expected=3008)
+        gone=api(invites,{},token)['code']
+        api(invites,{'revoke':gone},token)
+        api(join,dict(**guest,invite=gone),expected=3008)
+        old=api(invites,{},token)['code']
+        import sqlite3
+        with contextlib.closing(sqlite3.connect(d/'qa.sqlite',timeout=5)) as db:
+            db.execute('UPDATE deskvia_invites SET expires_at=1 WHERE code=?',(old,)); db.commit()
+        api(join,dict(**guest,invite=old),expected=3008)
+        api(join,dict(**guest,invite=old),expected=4001)
+        left=api(invites,{},token)['invites']
+        assert old not in [x['code'] for x in left] and [x['code'] for x in left if x['used_at']]==[code]
+        assert not any('user_id' in x for x in left)
+        for _ in range(19): api(invites,{},token)
+        api(invites,{},token,4001)
+        for x in api(invites,token=token)['invites']: api(invites,{'revoke':x['code']},token)
+        assert [x['code'] for x in api(invites,token=token)['invites']]==[code]
+        print('PASS invites: permissions, consent, single use, race, give-back, revoke, expiry, limits')
         api('/api/account/devices',token=regular)
         api('/api/auth/logout',{},regular)
         api('/api/auth/logout',{},token)
         api(create,friend,token,(2001,2010,2002))
         print('PASS isolated registration, creation, sign-in, permissions, duplicate, logout')
-        if '--browser' in sys.argv:
+    if '--browser' in sys.argv:
+        with server(d,env,False):
             from accounts_ui import check
             check(root,base,admin,friend)
 with tempfile.TemporaryDirectory(dir=root/'build/account-test') as folder:

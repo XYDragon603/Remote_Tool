@@ -58,6 +58,42 @@ def check(root,base,admin,friend):
         assert page.inner_text('#account-name')==new['username']
         page.click('#logout')
         page.wait_for_url(base+'/')
+        # Invite: create, copy, register through the link, then the used code is refused.
+        ctx.grant_permissions(['clipboard-read','clipboard-write'])
+        login(admin)
+        page.wait_for_selector('#invites:not([hidden])')
+        page.click('#invite-create')
+        page.click('.invite .link')
+        page.wait_for_function("document.querySelector('#invite-result').textContent.includes('已复制')")
+        link=page.evaluate('navigator.clipboard.readText()').split('：')[-1]
+        assert link.startswith(base+'/login#invite='),link
+        page.screenshot(path=str(root/'build/account-test/invites.png'))
+        page.click('#logout')
+        page.wait_for_url(base+'/')
+        page.goto(link)
+        assert page.input_value('#invite') and page.locator('#login-card').is_hidden()
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        secret=secrets.token_hex(16)
+        def fill(mail):
+            page.fill('#reg-email',mail)
+            page.fill('#reg-name','InvitedFriend')
+            page.fill('#reg-password',secret)
+            page.fill('#reg-repeat',secret)
+            page.check('#reg-agree')
+            page.click('#register-submit')
+        fill(friend['email'])
+        page.wait_for_function("document.querySelector('#register-error').textContent.includes('已被使用')")
+        page.screenshot(path=str(root/'build/account-test/register.png'),full_page=True)
+        fill('invited@example.invalid')
+        page.wait_for_selector('#devices .empty,#devices .device')
+        assert page.inner_text('#account-name')=='InvitedFriend'
+        assert page.locator('#invites').is_hidden() and page.locator('#provision').is_hidden()
+        page.click('#logout')
+        page.wait_for_url(base+'/')
+        page.goto(link)
+        fill('second@example.invalid')
+        page.wait_for_function("document.querySelector('#register-error').textContent.includes('邀请码')")
         assert not errors,errors
+        print('PASS browser invite: create, copy, register, sign-in, reuse refused')
         print('PASS browser admin form, bilingual, 390px, mismatch, duplicate, create, new account login, hidden admin, logout')
         browser.close()

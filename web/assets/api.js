@@ -5,9 +5,9 @@ const DEVICE_KEY = "deskvia.webDeviceId";
 
 export const CODES = Object.freeze({
   OK: 0, CAPTCHA_REQUIRED: 100, CHALLENGE_PENDING: 101, TWO_FA_REQUIRED: 102,
-  INVALID_EMAIL: 1004, INVALID_PASSWORD: 1005, INVALID_OTP_FORMAT: 1006, AGREEMENTS_REQUIRED: 1016,
-  FORBIDDEN: 2001, INVALID_CREDENTIALS: 2002, ACCOUNT_LOCKED: 2005, ACCOUNT_AUTH_REQUIRED: 2010,
-  CHALLENGE_EXPIRED: 3001, CHALLENGE_NOT_FOUND: 3002, CAPTCHA_FAILED: 3004, CAPTCHA_UPSTREAM_ERROR: 3005,
+  INVALID_EMAIL: 1004, INVALID_PASSWORD: 1005, INVALID_OTP_FORMAT: 1006, INVALID_USERNAME: 1007, PASSWORD_MATCHES_ACCOUNT: 1015, AGREEMENTS_REQUIRED: 1016,
+  FORBIDDEN: 2001, INVALID_CREDENTIALS: 2002, EMAIL_ALREADY_REGISTERED: 2003, ACCOUNT_LOCKED: 2005, ACCOUNT_AUTH_REQUIRED: 2010,
+  CHALLENGE_EXPIRED: 3001, CHALLENGE_NOT_FOUND: 3002, CAPTCHA_FAILED: 3004, CAPTCHA_UPSTREAM_ERROR: 3005, INVITE_INVALID: 3008,
   TWO_FA_INVALID: 3019, TWO_FA_EXPIRED: 3020, RATE_LIMITED: 4001, CAPTCHA_NOT_CONFIGURED: 5003
 });
 
@@ -158,6 +158,21 @@ export async function createAccount(email, username, password) {
   const res = await send("/api/account/create", {
     method: "POST", body: { email, username, password },
     headers: { "X-LToken": await freshLtoken() }
+  });
+  if (res.code !== CODES.OK || !res.data?.created) throw new ApiError(res.status, res.code);
+}
+
+export async function invites(body) {
+  const res = await send("/api/account/invites", {
+    method: body ? "POST" : "GET", body, headers: { "X-LToken": await freshLtoken() }
+  });
+  if (res.code !== CODES.OK) throw new ApiError(res.status, res.code);
+  return res.data;
+}
+
+export async function register(email, username, password, invite) {
+  const res = await send("/api/auth/register/invite", {
+    method: "POST", headers: await consentHeaders(), body: { email, username, password, invite }
   });
   if (res.code !== CODES.OK || !res.data?.created) throw new ApiError(res.status, res.code);
 }

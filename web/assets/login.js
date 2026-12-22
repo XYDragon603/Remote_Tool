@@ -1,5 +1,5 @@
-import { initLanguageToggle, t } from "./i18n.js?v=blue1";
-import { login, verifyTwoFa, readSession, ApiError, CODES } from "./api.js?v=blue1";
+import { initLanguageToggle, t } from "./i18n.js?v=inv1";
+import { login, register, verifyTwoFa, readSession, ApiError, CODES } from "./api.js?v=inv1";
 
 initLanguageToggle();
 if (readSession()?.stoken) location.replace("/account");
@@ -78,6 +78,67 @@ form.addEventListener("submit", async event => {
   } finally {
     busy(submit, false, "login.submit");
   }
+});
+
+// An invite link is /login#invite=CODE. The part after # never reaches the server or its logs.
+const registerForm = document.getElementById("register-form");
+const registerError = document.getElementById("register-error");
+const registerSubmit = document.getElementById("register-submit");
+const field = id => document.getElementById(id);
+
+function route() {
+  const invited = location.hash.startsWith("#invite");
+  twofaCard.hidden = true;
+  form.closest(".card").hidden = invited;
+  registerForm.closest(".card").hidden = !invited;
+  const code = location.hash.slice("#invite=".length);
+  if (invited && code) field("invite").value = code;
+}
+window.addEventListener("hashchange", route);
+route();
+
+function registerMessage(err) {
+  switch (err?.code) {
+    case CODES.INVITE_INVALID: return t("register.err.invite");
+    case CODES.EMAIL_ALREADY_REGISTERED: return t("admin.duplicate");
+    case CODES.INVALID_USERNAME: return t("register.err.name");
+    case CODES.INVALID_PASSWORD: return t("register.err.password");
+    case CODES.PASSWORD_MATCHES_ACCOUNT: return t("register.err.same");
+    default: return messageFor(err);
+  }
+}
+
+registerForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (registerSubmit.disabled) return;
+  const fail = (key, id) => { registerError.textContent = t(key); field(id).focus(); };
+  registerError.textContent = "";
+  const invite = field("invite").value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const address = field("reg-email").value.trim();
+  const name = field("reg-name").value.trim();
+  const secret = field("reg-password").value;
+  if (!invite) return fail("register.err.invite", "invite");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) return fail("err.email", "reg-email");
+  if (!name) return fail("register.err.name", "reg-name");
+  if (secret.length < 12) return fail("register.err.password", "reg-password");
+  if (secret !== field("reg-repeat").value) return fail("admin.mismatch", "reg-repeat");
+  if (!field("reg-agree").checked) return fail("err.agree", "reg-agree");
+  registerSubmit.disabled = true;
+  try {
+    await register(address, name, secret, invite);
+  } catch (err) {
+    registerError.textContent = registerMessage(err);
+    registerSubmit.disabled = false;
+    return;
+  }
+  // The account exists now. If the automatic sign-in fails, leave them on the sign-in form with everything filled in.
+  registerForm.reset();
+  registerSubmit.disabled = false;
+  location.hash = "";
+  email.value = address;
+  password.value = secret;
+  agree.checked = true;
+  form.requestSubmit();
 });
 
 twofaForm.addEventListener("submit", async event => {

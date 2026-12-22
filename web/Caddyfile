@@ -19,7 +19,11 @@
 	header @html Cache-Control "no-cache"
 	header /assets/* Cache-Control "public, max-age=3600"
 	header /download/* Cache-Control "no-cache"
-	header /download/* Content-Disposition "attachment"
+	# Without a type, some phone and in-app browsers show these files as garbled text instead of saving them.
+	@binary path /download/*.exe /download/*.dmg /download/*.ipa
+	header @binary Content-Type application/octet-stream
+	@named path_regexp name ^/download/([A-Za-z0-9._-]+)$
+	header @named Content-Disposition `attachment; filename="{re.name.1}"`
 	try_files {path} {path}.html
 	file_server
 	handle_errors {
