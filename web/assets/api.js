@@ -154,6 +154,14 @@ export async function accountGet(path) {
   throw new ApiError(res.status, res.code, res.data);
 }
 
+export async function createAccount(email, username, password) {
+  const res = await send("/api/account/create", {
+    method: "POST", body: { email, username, password },
+    headers: { "X-LToken": await freshLtoken() }
+  });
+  if (res.code !== CODES.OK || !res.data?.created) throw new ApiError(res.status, res.code);
+}
+
 export async function logout() {
   const session = readSession();
   clearSession();

@@ -1,5 +1,5 @@
-import { initLanguageToggle, t } from "./i18n.js";
-import { accountGet, logout, readSession, ApiError } from "./api.js";
+import { initLanguageToggle, t } from "./i18n.js?v=admin1";
+import { accountGet, logout, readSession, ApiError, createAccount, clearSession } from "./api.js?v=admin1";
 
 initLanguageToggle();
 if (!readSession()?.stoken) location.replace("/login");
@@ -44,6 +44,7 @@ async function load() {
     const [status, devs] = await Promise.all([accountGet("/api/account/status"), accountGet("/api/account/devices")]);
     document.getElementById("account-name").textContent = status.username || t("account.title");
     document.getElementById("account-email").textContent = status.email || "";
+    document.getElementById("provision").hidden = status.can_create_accounts !== true;
     devices = (devs.devices || []).filter(d => d.os_version !== "Web");
     renderDevices();
   } catch (err) {
@@ -58,4 +59,37 @@ document.getElementById("logout").addEventListener("click", async () => {
 });
 document.addEventListener("deskvia:lang", renderDevices);
 
+const form = document.getElementById("create-account");
+const result = document.getElementById("create-result");
+function message(key) {
+  result.dataset.key = key;
+  result.textContent = key ? t(key) : "";
+}
+document.addEventListener("deskvia:lang", () => message(result.dataset.key || ""));
+form.addEventListener("input", () => message(""));
+form.addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = form.querySelector("button");
+  if (button.disabled) return;
+  const password = form.querySelector("#new-password").value;
+  if (password !== form.querySelector("#new-repeat").value) return message("admin.mismatch");
+  button.disabled = true;
+  message("admin.busy");
+  try {
+    await createAccount(form.querySelector("#new-email").value.trim(),
+      form.querySelector("#new-name").value.trim(), password);
+    form.reset();
+    message("admin.done");
+  } catch (err) {
+    if (err.status === 401 || err.code === 2010) {
+      clearSession();
+      return location.replace("/login");
+    }
+    const key = { 400: "admin.invalid", 403: "admin.denied", 423: "admin.denied",
+      409: "admin.duplicate", 429: "admin.limit", 0: "err.network" }[err.status];
+    message(key || "admin.error");
+  } finally {
+    button.disabled = false;
+  }
+});
 load();
