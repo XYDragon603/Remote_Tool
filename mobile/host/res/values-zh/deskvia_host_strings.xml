@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="host_channel">远程控制本机</string>
+    <string name="host_request_channel">连接请求</string>
+    <string name="host_ready">本机可以被远程控制</string>
+    <string name="host_controlled">%1$s 正在控制本机</string>
+    <string name="host_stop">关闭</string>
+    <string name="host_disconnect">断开连接</string>
+    <string name="host_request_title">允许远程控制？</string>
+    <string name="host_request_message">%1$s 请求查看并控制这部手机。请只允许你认识的人。</string>
+    <string name="host_allow">允许</string>
+    <string name="host_decline">拒绝</string>
+    <string name="host_input_name">Deskvia 远程操控</string>
+    <string name="host_input_description">让通过 Deskvia 连接的电脑或手机在本机上点击、滑动和输入文字。只在你允许的远程会话进行时生效。</string>
+</resources>

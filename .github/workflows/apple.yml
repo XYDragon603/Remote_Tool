@@ -75,6 +75,9 @@ jobs:
         working-directory: build/apple/mac
         run: |
           xcodebuild -version
+          clang++ -std=c++20 -fobjc-arc -framework AppKit -framework IOKit \
+            "$GITHUB_WORKSPACE/mobile/apple/keys_test.mm" -o "$RUNNER_TEMP/keys_test"
+          "$RUNNER_TEMP/keys_test"
           command -v cmake >/dev/null || brew install cmake
           flutter pub get
           flutter build macos --release --no-pub

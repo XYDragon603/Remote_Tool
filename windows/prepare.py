@@ -80,6 +80,38 @@ for name in ['AllowRemoteControl','HostAllowRemoteDriverMgmt','HostAllowPrivacyS
 # Do not migrate fresh Personal profiles into the old privacy-screen default.
 edit(core / 'Services/SettingsService.cs',
      ('Settings.HostAllowPrivacyScreen = true;', 'Settings.HostAllowPrivacyScreen = false;'))
+# Clipboard sync is on by default. Existing profiles hold the old default, so switch them on once.
+clip = 'public bool EnableSharedClipboard\n    {\n        get;\n        set;\n    } = '
+edit(model, (clip + 'false;', clip + 'true;'))
+edit(core / 'Services/SettingsService.cs',
+     ('            NormalizeStreamPreferences();\n\n', '''            NormalizeStreamPreferences();
+            if (Settings.SettingsSchemaVersion < 4)
+            {
+                Settings.EnableSharedClipboard = true;
+                foreach (var saved in Settings.RemoteSessionProfiles.Values)
+                    if (saved != null) saved.SharedClipboard = true;
+                Settings.SettingsSchemaVersion = 4;
+            }
+
+'''))
+# An Android phone can be controlled once its owner allows it in the app (mobile/host).
+edit(core / 'Models/AccountModels.cs',
+     ('        IsComputerDevice && !string.Equals(OsVersion?.Trim(), "Web", StringComparison.OrdinalIgnoreCase);',
+      '        (IsComputerDevice && !string.Equals(OsVersion?.Trim(), "Web", StringComparison.OrdinalIgnoreCase)) ||\n'
+      '        (AllowRemote && OsVersion?.Contains("android", StringComparison.OrdinalIgnoreCase) == true);'))
+edit(app / 'Views/PeerDevicePage.xaml.cs',
+     ('dev is { IsComputerDevice: true, IsOnline: true, AllowRemote: true };',
+      'dev is { SupportsRemoteHost: true, IsOnline: true, AllowRemote: true };'),
+     ('        bool showExtDisplayDock = canActAsExtDisplay && isMobilePeer;',
+      '        bool showExtDisplayDock = canActAsExtDisplay && isMobilePeer;\n'
+      '        bool cannotHost = !dev.SupportsRemoteHost;'),
+     ('ColDockViewOnly.Width = isMobilePeer', 'ColDockViewOnly.Width = cannotHost'),
+     ('DockViewOnlyBtn.Visibility = isMobilePeer', 'DockViewOnlyBtn.Visibility = cannotHost'),
+     ('MenuConnectItem.Visibility = isMobilePeer', 'MenuConnectItem.Visibility = cannotHost'),
+     ('MenuViewOnlyItem.Visibility = isMobilePeer', 'MenuViewOnlyItem.Visibility = cannotHost'))
+edit(app / 'Views/PeerDevicePage.ActionsAndWallpaper.cs',
+     ('device is not { IsComputerDevice: true, IsOnline: true, AllowRemote: true } ||',
+      'device is not { SupportsRemoteHost: true, IsOnline: true, AllowRemote: true } ||'))
 # No third-party IP lookup, upstream updater or service install UI in the portable build.
 replace_section(core / 'Network/RouteIpv4Resolver.cs', '    private static readonly string[] Sources',
                 '    private static readonly HttpClient', '    private static readonly string[] Sources = [];\n\n')
