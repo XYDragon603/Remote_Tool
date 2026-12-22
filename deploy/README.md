@@ -12,7 +12,7 @@
 | `python deploy/publish.py verify` | 仅核对公网完整版本，不写服务器 |
 | `python deploy/publish.py rollback` | 恢复最近一次发布前的文件，或恢复中断的事务 |
 
-默认安装包为 `build/ui2-setup/Deskvia-Setup.exe`，便携版为 `artifacts/ui2/Deskvia-Personal-win-x64.zip`。其他构建请给 test、full 或 verify 显式传入 `--setup 路径 --zip 路径`。这几条命令不会重新编译 Windows 客户端。
+默认文件写在 `publish.py` 的参数里，指向当前线上版本。其他构建请给 test、full 或 verify 显式传入 `--setup`、`--zip`、`--apk`、`--dmg`、`--ipa`。Mac 和 iOS 文件从 GitHub 预发布 `apple-latest` 下载并核对哈希后放到 `artifacts/apple/`。增加新的下载文件时，要同时更新服务器上的 `receiver.py`。这几条命令不会重新编译 Windows 客户端。
 
 发布期间按文件替换，顺序为资源、下载、页面。保留一份站外备份。若网络中断，先查 status。看到 pending=True 时先 rollback。若已提示 PUBLISHED 但公网核验中断，请先重试 verify，避免重复发布覆盖上一版备份。回滚后请核对线上页面和健康接口。
 

@@ -12,7 +12,8 @@ SITE = BASE / 'site'
 STATE = BASE / '.publish'
 WEB = ['assets/' + x for x in 'account.js api.js home.js i18n.js login.js logo.svg preview.png scenes.png site.css wave.svg'.split()]
 PAGES = ['account.html', 'login.html', 'index.html']
-DOWNLOADS = ['download/Deskvia-Setup-x64.exe', 'download/Deskvia-Portable-win-x64.zip', 'download/Deskvia-Android.apk']
+DOWNLOADS = ['download/Deskvia-Setup-x64.exe', 'download/Deskvia-Portable-win-x64.zip', 'download/Deskvia-Android.apk',
+             'download/Deskvia-macOS.dmg', 'download/Deskvia-iOS-unsigned.ipa']
 SUMS = 'download/SHA256SUMS.txt'
 ALL = WEB + DOWNLOADS + [SUMS] + PAGES
 MAX = 512 * 1024 * 1024

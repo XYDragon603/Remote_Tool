@@ -79,9 +79,11 @@ def verify(hashes):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('mode', choices=['init', 'status', 'test', 'web', 'full', 'rollback', 'verify'])
-    parser.add_argument('--setup', type=Path, default=BUILD / 'ui2-setup/Deskvia-Setup.exe')
-    parser.add_argument('--zip', type=Path, default=ROOT / 'artifacts/ui2/Deskvia-Personal-win-x64.zip')
-    parser.add_argument('--apk', type=Path, default=ROOT / 'artifacts/android/Deskvia-Android-1.4.0.apk')
+    parser.add_argument('--setup', type=Path, default=BUILD / 'setup-r8/Deskvia-Setup.exe')
+    parser.add_argument('--zip', type=Path, default=ROOT / 'artifacts/r8-20261222/Deskvia-Personal-win-x64.zip')
+    parser.add_argument('--apk', type=Path, default=ROOT / 'artifacts/android/r2/Deskvia-Android-r2.apk')
+    parser.add_argument('--dmg', type=Path, default=ROOT / 'artifacts/apple/526eb28/Deskvia-macOS.dmg')
+    parser.add_argument('--ipa', type=Path, default=ROOT / 'artifacts/apple/526eb28/Deskvia-iOS-unsigned.ipa')
     args = parser.parse_args()
     BUILD.mkdir(exist_ok=True)
     if args.mode == 'init':
@@ -90,7 +92,7 @@ def main():
         return remote(args.mode)
     files = {name: ROOT / 'web' / name for name in WEB + PAGES}
     if args.mode != 'web':
-        files.update(zip(DOWNLOADS, [args.setup, args.zip, args.apk]))
+        files.update(zip(DOWNLOADS, [args.setup, args.zip, args.apk, args.dmg, args.ipa]))
     hashes = {name: digest(path) for name, path in files.items()}
     if DOWNLOADS[0] in files:
         sums = ''.join(hashes[x] + '  ' + Path(x).name + '\n' for x in DOWNLOADS)
