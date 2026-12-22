@@ -99,6 +99,67 @@ edit(core / 'Models/AccountModels.cs',
      ('        IsComputerDevice && !string.Equals(OsVersion?.Trim(), "Web", StringComparison.OrdinalIgnoreCase);',
       '        (IsComputerDevice && !string.Equals(OsVersion?.Trim(), "Web", StringComparison.OrdinalIgnoreCase)) ||\n'
       '        (AllowRemote && OsVersion?.Trim().ToLowerInvariant() is "android" or "ios");'))
+# Ways out of a session that need no menu, and the Back, Home and Recents keys of an Android phone.
+shutil.copy(HERE / 'RemoteSessionWindow.PhoneKeys.cs', app / 'Views/RemoteSessionWindow.PhoneKeys.cs')
+edit(core / 'Network/P2PCoordinator.cs',
+     ('    [JsonPropertyName("inputAllowed")] public bool? InputAllowed { get; set; }\n',
+      '    [JsonPropertyName("platform")] public string? Platform { get; set; }\n'
+      '    [JsonPropertyName("inputAllowed")] public bool? InputAllowed { get; set; }\n'))
+
+def phone_key(name, glyph):
+    return f'''
+                <Button Click="Phone{name}_Click" MinWidth="104" Height="34" IsTabStop="False">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                        <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#x{glyph};" FontSize="13" />
+                        <TextBlock x:Name="Phone{name}Text" FontSize="12" />
+                    </StackPanel>
+                </Button>'''
+
+edit(app / 'Views/RemoteSessionWindow.xaml',
+     ('            <RowDefinition Height="*" />\n        </Grid.RowDefinitions>\n\n        <Grid x:Name="VideoStageGrid"',
+      '            <RowDefinition Height="*" />\n            <RowDefinition Height="Auto" />\n'
+      '        </Grid.RowDefinitions>\n\n        <Grid x:Name="VideoStageGrid"'),
+     ('        <Grid x:Name="AppTitleBar"\n', '        <Border x:Name="PhoneKeysBar" Grid.Row="2" Padding="8,6" Visibility="Collapsed">\n'
+      '            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">'
+      + phone_key('Back', 'E72B') + phone_key('Home', 'E80F') + phone_key('Recents', 'E7C4')
+      + '\n            </StackPanel>\n        </Border>\n\n        <Grid x:Name="AppTitleBar"\n'),
+     ('                <Button x:Name="SessionMenuButton"\n', '''                <Button x:Name="EndSessionButton" Height="30" Padding="9,0" Margin="0,4,0,0"
+                        VerticalAlignment="Top" IsTabStop="False" Click="DisconnectBtn_Click"
+                        Foreground="{ThemeResource OsmiumBadgeDangerFg}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE7E8;" FontSize="12" Foreground="{ThemeResource OsmiumBadgeDangerFg}" />
+                        <TextBlock x:Name="EndSessionText" FontSize="12"
+                                   Foreground="{ThemeResource OsmiumBadgeDangerFg}" />
+                    </StackPanel>
+                </Button>
+
+                <Button x:Name="SessionMenuButton"
+'''))
+edit(app / 'Views/RemoteSessionWindow.xaml.cs',
+     ('            _hostStatus = dto;\n', '            _hostStatus = dto;\n            UpdatePhoneKeys();\n'),
+     ('            SessionMenuBtnText.Text = LocalizationService.GetString("Session_ControlCenter");\n',
+      '            SessionMenuBtnText.Text = LocalizationService.GetString("Session_ControlCenter");\n'
+      '            LocalizePhoneKeys();\n'))
+edit(app / 'Views/RemoteSessionWindow.MenuAndOsd.cs',
+     ('        ApplyTitleBarChromeTheme();\n        UpdateTitleBarCaptionMetrics();\n        SyncKeyboardHookAndCursorCapture();\n',
+      '        UpdatePhoneKeys();\n        ApplyTitleBarChromeTheme();\n        UpdateTitleBarCaptionMetrics();\n'
+      '        SyncKeyboardHookAndCursorCapture();\n'))
+edit(app / 'Views/RemoteSessionWindow.TitleBar.cs',
+     ('        if (!_sessionPlacementApplied || _isClosed || _appWindow == null || _hasRememberedWindowSize ||\n'
+      '            _isFullscreen || hostW < 64 || hostH < 64) return;\n',
+      '        if (!_sessionPlacementApplied || _isClosed || _appWindow == null ||\n'
+      '            _isFullscreen || hostW < 64 || hostH < 64) return;\n'
+      '        if (PhoneTurned(hostW, hostH)) _hasRememberedWindowSize = false;\n'
+      '        if (_hasRememberedWindowSize) return;\n'),
+     ('AppTitleBar.ActualHeight : 46.0;\n', 'AppTitleBar.ActualHeight : 46.0;\n'
+      '            barDip += PhoneKeysBar.Visibility == Visibility.Visible ? Math.Max(46, PhoneKeysBar.ActualHeight) : 0;\n'))
+# A phone held upright makes a narrow window: shorten the device name before the buttons are cut off.
+edit(app / 'Views/RemoteSessionWindow.InputAndHooks.cs',
+     ('            AddElementRect(SessionMenuButton);\n',
+      '            AddElementRect(EndSessionButton);\n            AddElementRect(SessionMenuButton);\n'),
+     ('        UpdateVideoSwapChainSize();\n        DispatcherQueue.TryEnqueue(() =>\n',
+      '        RemoteHostTitleText.MaxWidth = Math.Clamp(args.Size.Width - 470, 0, 220);\n'
+      '        UpdateVideoSwapChainSize();\n        DispatcherQueue.TryEnqueue(() =>\n'))
 edit(app / 'Views/PeerDevicePage.xaml.cs',
      ('dev is { IsComputerDevice: true, IsOnline: true, AllowRemote: true };',
       'dev is { SupportsRemoteHost: true, IsOnline: true, AllowRemote: true };'),
@@ -245,6 +306,10 @@ edit(app / 'Views/RemoteConnectPage.xaml.cs',
       '            CopyShareButton.IsEnabled = !isHostControlled;\n            ApplyDeskviaHostCard();\n'))
 localized = {
     'Deskvia_Edition': ('个人版', 'Personal'),
+    'Deskvia_EndSession': ('退出控制', 'End session'),
+    'Deskvia_PhoneBack': ('返回', 'Back'),
+    'Deskvia_PhoneHome': ('主页', 'Home'),
+    'Deskvia_PhoneRecents': ('最近任务', 'Recents'),
     'Deskvia_NavMyDevices': ('我的设备', 'My devices'),
     'Deskvia_NavFiles': ('文件传输', 'File transfer'),
     'Deskvia_NavHistory': ('连接记录', 'Connection history'),
