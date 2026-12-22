@@ -48,9 +48,9 @@ older.SaveSettings();
 older = new SettingsService(olderRoot);
 Check(!older.Settings.EnableSharedClipboard && !older.Settings.RemoteSessionProfiles["123456789"].SharedClipboard,
     "clipboard sync stays off once turned off");
-// Phones are offered for control only while their owner allows it; iPhones and browsers never.
+// Phones are offered for control only while their owner allows it; browsers never.
 static bool CanHost(string os, bool allow) => new AccountDeviceDto { OsVersion = os, AllowRemote = allow }.SupportsRemoteHost;
-Check(CanHost("Android", true) && !CanHost("Android", false) && !CanHost("ios", true) && !CanHost("Web", true)
+Check(CanHost("Android", true) && !CanHost("Android", false) && CanHost("ios", true) && !CanHost("ios", false) && !CanHost("Web", true)
     && CanHost("Windows 11", false), "phones that allow control are offered");
 var url = settings.SignalingServerUrl;
 Check(url.StartsWith("wss://") && url == SignalingClient.NormalizeServerUrl("") &&

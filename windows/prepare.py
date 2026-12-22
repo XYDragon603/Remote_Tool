@@ -94,11 +94,11 @@ edit(core / 'Services/SettingsService.cs',
             }
 
 '''))
-# An Android phone can be controlled once its owner allows it in the app (mobile/host).
+# An Android phone can be controlled, and an iPhone viewed, once its owner allows it in the app (mobile/host).
 edit(core / 'Models/AccountModels.cs',
      ('        IsComputerDevice && !string.Equals(OsVersion?.Trim(), "Web", StringComparison.OrdinalIgnoreCase);',
       '        (IsComputerDevice && !string.Equals(OsVersion?.Trim(), "Web", StringComparison.OrdinalIgnoreCase)) ||\n'
-      '        (AllowRemote && OsVersion?.Contains("android", StringComparison.OrdinalIgnoreCase) == true);'))
+      '        (AllowRemote && OsVersion?.Trim().ToLowerInvariant() is "android" or "ios");'))
 edit(app / 'Views/PeerDevicePage.xaml.cs',
      ('dev is { IsComputerDevice: true, IsOnline: true, AllowRemote: true };',
       'dev is { SupportsRemoteHost: true, IsOnline: true, AllowRemote: true };'),

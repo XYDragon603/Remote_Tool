@@ -92,12 +92,13 @@ def phone():
          ('      .clamp(1000, maxBitrateKbps);', '      .clamp(1000, autoBitrate ? 8000 : maxBitrateKbps);'))
     allow_login_check(mobile / 'lib/ui/auth/captcha_webview_page.dart')
     phone_as_host(mobile)
+    share_phone()
     edit(mobile / 'lib/ui/devices/device_detail_page.dart',
          ("'当前设备类型为移动端或网页端，仅电脑端设备支持远程控制。'",
-          "'要控制安卓手机，请先在那部手机的 Deskvia 里打开“允许控制本机”。苹果手机和网页端不支持被控制。'"),
+          "'要控制安卓手机，请先在那部手机的 Deskvia 里打开“允许控制本机”。要观看苹果手机，请打开“允许观看本机屏幕”。网页端不支持。'"),
          ("'Only desktop hosts can accept incoming remote control sessions.'",
           "'To control an Android phone, turn on “Let others control this phone” in Deskvia on it first. '\n"
-          "                'iPhones and web clients cannot be controlled.'"))
+          "                'To view an iPhone, turn on “Let others view this screen”. Web clients are not supported.'"))
     edit(mobile / 'lib/ui/me/about_page.dart',
          ("static const _repoPath = 'OsmiumRemote/Osmium';", f"static const _repoPath = '{REPO}';"))
 
@@ -110,66 +111,18 @@ def allow_login_check(page):
 
 
 def phone_as_host(app):
-    """Offer an Android device for control once its owner allows it."""
+    """Offer a phone for control (Android) or viewing (iPhone) once its owner allows it."""
     edit(app / 'lib/core/models/account_models.dart',
          ("      isComputerDevice && osVersion.trim().toLowerCase() != 'web';",
           "      (isComputerDevice && osVersion.trim().toLowerCase() != 'web') ||\n"
-          "      (allowRemote && osVersion.toLowerCase().contains('android'));"))
+          "      (allowRemote && RegExp('android|ios').hasMatch(osVersion.toLowerCase()));"))
 
 
-def android_host():
-    """Let the phone itself be controlled; see mobile/host."""
-    src = HERE / 'host'
-    main = mobile / 'android/app/src/main'
-    kotlin = main / 'kotlin/com/osmium/osmium_mobile'
-    shutil.copy(src / 'DeskviaHost.cpp', main / 'cpp/DeskviaHost.cpp')
-    for name in ('PhoneHost.kt', 'RemoteInputService.kt'):
-        shutil.copy(src / name, kotlin / name)
-    shutil.copytree(src / 'res', main / 'res', dirs_exist_ok=True)
-    shutil.copy(src / 'lib/phone_host.dart', mobile / 'lib/services/session/phone_host.dart')
-    shutil.copy(src / 'lib/phone_host_card.dart', mobile / 'lib/ui/connect/phone_host_card.dart')
-    edit(main / 'cpp/CMakeLists.txt', ('    OsmiumMobileApi.cpp\n', '    OsmiumMobileApi.cpp\n    DeskviaHost.cpp\n'))
-    with (mobile / 'android/app/proguard-rules.pro').open('a', encoding='utf-8') as f:
-        f.write('\n# DeskviaHost.cpp looks these methods up by name.\n'
-                '-keep class com.osmium.osmium_mobile.PhoneHost {\n    public static <methods>;\n    native <methods>;\n}\n')
-    edit(main / 'AndroidManifest.xml',
-         ('    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />\n',
-          '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />\n'
-          '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />\n'),
-         ('        <service\n            android:name=".ConnectionService"', '''        <service
-            android:name=".PhoneHostService"
-            android:exported="false"
-            android:foregroundServiceType="mediaProjection"
-            android:stopWithTask="true" />
-        <service
-            android:name=".RemoteInputService"
-            android:exported="true"
-            android:label="@string/host_input_name"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/remote_input_service" />
-        </service>
-        <service
-            android:name=".ConnectionService"'''))
-    edit(kotlin / 'MainActivity.kt',
-         ('        super.configureFlutterEngine(flutterEngine)\n',
-          '        super.configureFlutterEngine(flutterEngine)\n'
-          '        PhoneHost.attach(this, flutterEngine.dartExecutor.binaryMessenger)\n'),
-         ('    override fun onDestroy() {\n', '''    @Deprecated("Deprecated in Java")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (!PhoneHost.onActivityResult(requestCode, resultCode, data)) {
-            super.onActivityResult(requestCode, resultCode, data)
-        }
-    }
-
-    override fun onDestroy() {
-        PhoneHost.detach(this)
-'''))
-
+def share_phone():
+    """The session and the switch on the connect tab, shared by Android and iOS; see mobile/host."""
+    shutil.copy(HERE / 'host/lib/phone_host.dart', mobile / 'lib/services/session/phone_host.dart')
+    shutil.copy(HERE / 'host/lib/phone_host_card.dart', mobile / 'lib/ui/connect/phone_host_card.dart')
+    shutil.copy(HERE / 'host/DeskviaHost.cpp', mobile / 'android/app/src/main/cpp/DeskviaHost.cpp')
     signaling = mobile / 'lib/services/signaling/signaling_client.dart'
     text = signaling.read_text(encoding='utf-8')
     assert text.count("'allowRemote': false,") == 3
@@ -280,7 +233,8 @@ typedef DeviceListOwner ='''),
          ('enabled: accountService.isLoggedIn || _remoteSessionActive,',
           'enabled: accountService.isLoggedIn || _remoteSessionActive || _hosting,'),
          ('(!accountService.isLoggedIn && !_remoteSessionActive)) {',
-          '(!accountService.isLoggedIn && !_remoteSessionActive && !_hosting)) {'))
+          '(!accountService.isLoggedIn && !_remoteSessionActive && !_hosting)) {'),
+         ('(!_appInForeground && !Platform.isAndroid)', '(!_appInForeground && !Platform.isAndroid && !_hosting)'))
     edit(mobile / 'lib/ui/connect/connect_tab.dart',
          ("import 'package:osmium_mobile/ui/auth/login_page.dart';\n",
           "import 'package:osmium_mobile/ui/auth/login_page.dart';\n"
@@ -288,6 +242,57 @@ typedef DeviceListOwner ='''),
          ('                // Inline recent connections preview below',
           '                const SizedBox(height: 14),\n                const PhoneHostCard(),\n\n'
           '                // Inline recent connections preview below'))
+
+
+def android_host():
+    """Let the phone itself be controlled; see mobile/host."""
+    src = HERE / 'host'
+    main = mobile / 'android/app/src/main'
+    kotlin = main / 'kotlin/com/osmium/osmium_mobile'
+    for name in ('PhoneHost.kt', 'RemoteInputService.kt'):
+        shutil.copy(src / name, kotlin / name)
+    shutil.copytree(src / 'res', main / 'res', dirs_exist_ok=True)
+    edit(main / 'cpp/CMakeLists.txt', ('    OsmiumMobileApi.cpp\n', '    OsmiumMobileApi.cpp\n    DeskviaHost.cpp\n'))
+    with (mobile / 'android/app/proguard-rules.pro').open('a', encoding='utf-8') as f:
+        f.write('\n# DeskviaHost.cpp looks these methods up by name.\n'
+                '-keep class com.osmium.osmium_mobile.PhoneHost {\n    public static <methods>;\n    native <methods>;\n}\n')
+    edit(main / 'AndroidManifest.xml',
+         ('    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />\n',
+          '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />\n'
+          '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />\n'),
+         ('        <service\n            android:name=".ConnectionService"', '''        <service
+            android:name=".PhoneHostService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection"
+            android:stopWithTask="true" />
+        <service
+            android:name=".RemoteInputService"
+            android:exported="true"
+            android:label="@string/host_input_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/remote_input_service" />
+        </service>
+        <service
+            android:name=".ConnectionService"'''))
+    edit(kotlin / 'MainActivity.kt',
+         ('        super.configureFlutterEngine(flutterEngine)\n',
+          '        super.configureFlutterEngine(flutterEngine)\n'
+          '        PhoneHost.attach(this, flutterEngine.dartExecutor.binaryMessenger)\n'),
+         ('    override fun onDestroy() {\n', '''    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (!PhoneHost.onActivityResult(requestCode, resultCode, data)) {
+            super.onActivityResult(requestCode, resultCode, data)
+        }
+    }
+
+    override fun onDestroy() {
+        PhoneHost.detach(this)
+'''))
 
 
 def android():
@@ -335,6 +340,143 @@ def render(svg, out, size):
     src.unlink()
 
 
+def ios_host():
+    """Let an iPhone's screen be viewed: a broadcast extension plus its app side; see mobile/apple."""
+    ios = mobile / 'ios'
+    shutil.copy(HERE / 'apple/PhoneHost.swift', ios / 'Runner/PhoneHost.swift')
+    shutil.copy(HERE / 'apple/BroadcastLink.swift', ios / 'Runner/BroadcastLink.swift')
+    shutil.copytree(HERE / 'apple/broadcast', ios / 'Broadcast')
+    edit(mobile / 'native/CMakeLists.txt',
+         ('    "${MOBILE}/OsmiumMobileApi.cpp"\n', '    "${MOBILE}/OsmiumMobileApi.cpp"\n    "${MOBILE}/DeskviaHost.cpp"\n'))
+    with (ios / 'Runner/Runner-Bridging-Header.h').open('a', encoding='utf-8') as f:
+        f.write('''
+void Deskvia_SetPhone(uint64_t (*_Nonnull screenSize)(void),
+                      bool (*_Nonnull startVideo)(int32_t, int32_t, int32_t, int32_t),
+                      void (*_Nonnull stopVideo)(void), void (*_Nonnull requestKey)(void));
+void Deskvia_PhoneFrame(const uint8_t *_Nullable data, int32_t size, bool key, int32_t width, int32_t height);
+''')
+    # Audio lets the app keep the session running while another app is in front.
+    edit(ios / 'Runner/Info.plist', ('\t<key>UIFileSharingEnabled</key>\n',
+         '\t<key>UIBackgroundModes</key>\n\t<array>\n\t\t<string>audio</string>\n\t</array>\n'
+         '\t<key>UIFileSharingEnabled</key>\n'))
+    edit(ios / 'Runner/AppDelegate.swift',
+         ('      osmiumBridge = OsmiumNativeBridge(registrar: registrar)\n',
+          '      osmiumBridge = OsmiumNativeBridge(registrar: registrar)\n'
+          '      PhoneHost.shared.attach(registrar.messenger())\n'),
+         ('    complete([.banner, .list])\n  }\n', '''    complete([.banner, .list])
+  }
+
+  func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+      withCompletionHandler complete: @escaping () -> Void) {
+    _ = PhoneHost.shared.handle(response)
+    complete()
+  }
+'''))
+
+    # Xcode project: two more app sources and the extension target. IDs only have to be unique.
+    def id(n):
+        return f'DE5C{n:020X}'
+
+    def section(kind, text):
+        return f'/* End {kind} section */', text + f'/* End {kind} section */'
+
+    def file(n, path):
+        return (f'\t\t{id(n)} = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; '
+                f'path = {path}; sourceTree = SOURCE_ROOT; }};\n')
+
+    def build(n, ref, extra=''):
+        return f'\t\t{id(n)} = {{isa = PBXBuildFile; fileRef = {id(ref)}; {extra}}};\n'
+
+    configs = {'Debug': 20, 'Release': 21, 'Profile': 22}
+    edit(ios / 'Runner.xcodeproj/project.pbxproj',
+         section('PBXBuildFile', build(1, 2) + build(3, 4) + build(5, 4) + build(6, 7) + build(
+             8, 9, 'settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; ')),
+         section('PBXFileReference', file(2, 'Runner/PhoneHost.swift') + file(4, 'Runner/BroadcastLink.swift')
+                 + file(7, 'Broadcast/SampleHandler.swift')
+                 + f'\t\t{id(9)} = {{isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; '
+                   'includeInIndex = 0; path = Broadcast.appex; sourceTree = BUILT_PRODUCTS_DIR; };\n'),
+         section('PBXContainerItemProxy', f'''\t\t{id(10)} = {{
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D;
+			proxyType = 1;
+			remoteGlobalIDString = {id(12)};
+			remoteInfo = Broadcast;
+		}};
+'''),
+         section('PBXTargetDependency', f'''\t\t{id(11)} = {{
+			isa = PBXTargetDependency;
+			target = {id(12)};
+			targetProxy = {id(10)};
+		}};
+'''),
+         section('PBXCopyFilesBuildPhase', f'''\t\t{id(13)} = {{
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = ({id(8)}, );
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		}};
+'''),
+         section('PBXSourcesBuildPhase', f'''\t\t{id(14)} = {{
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ({id(5)}, {id(6)}, );
+			runOnlyForDeploymentPostprocessing = 0;
+		}};
+'''),
+         section('PBXNativeTarget', f'''\t\t{id(12)} = {{
+			isa = PBXNativeTarget;
+			buildConfigurationList = {id(15)};
+			buildPhases = ({id(14)}, );
+			buildRules = ();
+			dependencies = ();
+			name = Broadcast;
+			productName = Broadcast;
+			productReference = {id(9)};
+			productType = "com.apple.product-type.app-extension";
+		}};
+'''),
+         section('XCBuildConfiguration', ''.join(f'''\t\t{id(n)} = {{
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB31CF90195004384FC;
+			buildSettings = {{
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Broadcast/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+				PRODUCT_BUNDLE_IDENTIFIER = com.xydragon.deskvia.Broadcast;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			}};
+			name = {name};
+		}};
+''' for name, n in configs.items())),
+         section('XCConfigurationList', f'''\t\t{id(15)} = {{
+			isa = XCConfigurationList;
+			buildConfigurations = ({id(20)}, {id(21)}, {id(22)}, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		}};
+'''),
+         # The app: compile the new files, build the extension first and embed it before Flutter's own phases.
+         ('\t\t\t\t74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,\n',
+          f'\t\t\t\t74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,\n\t\t\t\t{id(1)},\n\t\t\t\t{id(3)},\n'),
+         ('\t\t\t\t9705A1C41CF9048500538489 /* Embed Frameworks */,\n',
+          f'\t\t\t\t{id(13)},\n\t\t\t\t9705A1C41CF9048500538489 /* Embed Frameworks */,\n'),
+         ('\t\t\tdependencies = (\n\t\t\t);\n\t\t\tname = Runner;\n',
+          f'\t\t\tdependencies = ({id(11)}, );\n\t\t\tname = Runner;\n'),
+         ('\t\t\t\t331C8081294A63A400263BE5 /* RunnerTests.xctest */,\n\t\t\t);',
+          f'\t\t\t\t331C8081294A63A400263BE5 /* RunnerTests.xctest */,\n\t\t\t\t{id(9)},\n\t\t\t);'),
+         ('\t\t\t\t97C146ED1CF9000F007C117D /* Runner */,\n\t\t\t\t331C8080294A63A400263BE5 /* RunnerTests */,\n',
+          '\t\t\t\t97C146ED1CF9000F007C117D /* Runner */,\n\t\t\t\t331C8080294A63A400263BE5 /* RunnerTests */,\n'
+          f'\t\t\t\t{id(12)},\n'))
+
+
 def apple():
     # iOS: name, bundle ID and the app icon (iOS applies its own rounded mask and forbids transparency).
     edit(mobile / 'ios/Runner/Info.plist', ('<key>CFBundleDisplayName</key>\n\t<string>Osmium</string>',
@@ -342,6 +484,7 @@ def apple():
     pbx = mobile / 'ios/Runner.xcodeproj/project.pbxproj'
     pbx.write_text(pbx.read_text(encoding='utf-8').replace('com.osmium.osmiumMobile', 'com.xydragon.deskvia'),
                    encoding='utf-8')
+    ios_host()
     ios_icons = mobile / 'ios/Runner/Assets.xcassets/AppIcon.appiconset'
     for entry in json.loads((ios_icons / 'Contents.json').read_text(encoding='utf-8'))['images']:
         if 'filename' in entry:
@@ -424,5 +567,5 @@ android() if platform == 'android' else apple()
 with (target / 'NOTICE').open('a', encoding='utf-8') as f:
     f.write(f'\nDeskvia modifies the branding, default server, fonts and launch animation of the Osmium '
             f'{"Android" if platform == "android" else "iOS and macOS"} clients'
-            f'{", and lets an Android phone be controlled" if platform == "android" else ""}; see mobile/prepare.py.\n')
+            f'{", and lets an Android phone be controlled" if platform == "android" else ", and lets an iPhone be viewed"}; see mobile/prepare.py.\n')
 print(f'Prepared {target} for {host}')

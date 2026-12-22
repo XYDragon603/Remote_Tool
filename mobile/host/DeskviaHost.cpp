@@ -1,12 +1,15 @@
 // Lets this phone be controlled. Transport, authentication and packet handling follow Osmium's
-// linux/engine/LinuxHost.cpp; screen capture, encoding and input live in PhoneHost.kt.
+// linux/engine/LinuxHost.cpp. Screen capture, encoding and input live in PhoneHost.kt on Android and in
+// mobile/apple/PhoneHost.swift on iOS, where a phone can only be viewed.
 #include "MobileCrypto.h"
 #include "MobileTransport.h"
 #include "SessionHealth.h"
 #include "VideoControlOrder.h"
 #include "VideoStreamLimits.h"
 
+#ifdef __ANDROID__
 #include <jni.h>
+#endif
 extern "C" { // this mbedTLS header has no C++ guard
 #include <mbedtls/constant_time.h>
 }
@@ -35,6 +38,9 @@ using Type = proto::AppPacketType;
 // Must match PhoneHost.onInput.
 enum InputKind : int { kMove = 1, kButton = 2, kWheel = 3, kKey = 4, kReleaseAll = 5 };
 
+// What the phone's own code does for a session.
+namespace phone {
+#ifdef __ANDROID__
 JavaVM* g_vm = nullptr;
 jclass g_java = nullptr;
 jmethodID g_screenSize, g_startVideo, g_stopVideo, g_requestKey, g_onInput, g_onText;
@@ -60,6 +66,60 @@ bool Failed(JNIEnv* env) {
     env->ExceptionClear();
     return true;
 }
+
+uint64_t ScreenSize() {
+    auto* env = Env();
+    const auto size = static_cast<uint64_t>(env->CallStaticLongMethod(g_java, g_screenSize));
+    return Failed(env) ? 0 : size;
+}
+bool StartVideo(int width, int height, int fps, int bitrate) {
+    auto* env = Env();
+    const bool started = env->CallStaticBooleanMethod(g_java, g_startVideo, width, height, fps, bitrate);
+    return !Failed(env) && started;
+}
+void StopVideo() {
+    auto* env = Env();
+    env->CallStaticVoidMethod(g_java, g_stopVideo);
+    Failed(env);
+}
+void RequestKey() {
+    auto* env = Env();
+    env->CallStaticVoidMethod(g_java, g_requestKey);
+    Failed(env);
+}
+void Input(int kind, int a, int b, float x, float y) {
+    auto* env = Env();
+    env->CallStaticVoidMethod(g_java, g_onInput, kind, a, b, x, y);
+    Failed(env);
+}
+void Text(const uint8_t* data, size_t bytes) {
+    auto* env = Env();
+    jbyteArray text = env->NewByteArray(static_cast<jsize>(bytes));
+    if (!text) { Failed(env); return; }
+    env->SetByteArrayRegion(text, 0, static_cast<jsize>(bytes), reinterpret_cast<const jbyte*>(data));
+    env->CallStaticVoidMethod(g_java, g_onText, text);
+    env->DeleteLocalRef(text);
+    Failed(env);
+}
+bool Ready() { return g_java; }
+constexpr const char* kPlatform = "android";
+#else
+uint64_t (*g_screenSize)() = nullptr;
+bool (*g_startVideo)(int32_t, int32_t, int32_t, int32_t) = nullptr;
+void (*g_stopVideo)() = nullptr;
+void (*g_requestKey)() = nullptr;
+
+uint64_t ScreenSize() { return g_screenSize(); }
+bool StartVideo(int width, int height, int fps, int bitrate) { return g_startVideo(width, height, fps, bitrate); }
+void StopVideo() { g_stopVideo(); }
+void RequestKey() { g_requestKey(); }
+// Apple lets no app act on what is on screen.
+void Input(int, int, int, float, float) {}
+void Text(const uint8_t*, size_t) {}
+bool Ready() { return g_screenSize; }
+constexpr const char* kPlatform = "ios";
+#endif
+} // namespace phone
 
 bool OnRelay(const MobileTransport& transport) {
     return transport.GetRoute() == static_cast<int>(TransportRoute::CloudRelay);
@@ -128,14 +188,7 @@ private:
         Post(kReleaseAll, 0, 0);
     }
     void Post(int kind, int a, int b) {
-        auto* env = Env();
-        env->CallStaticVoidMethod(g_java, g_onInput, kind, a, b, static_cast<jfloat>(x_), static_cast<jfloat>(y_));
-        Failed(env);
-    }
-    void RequestKey() {
-        auto* env = Env();
-        env->CallStaticVoidMethod(g_java, g_requestKey);
-        Failed(env);
+        phone::Input(kind, a, b, static_cast<float>(x_), static_cast<float>(y_));
     }
 
     MobileTransport& transport_;
@@ -163,9 +216,8 @@ private:
 
 // Follows rotation, route and quality changes. False once the screen can no longer be captured.
 bool Host::Configure() {
-    auto* env = Env();
-    const auto size = static_cast<uint64_t>(env->CallStaticLongMethod(g_java, g_screenSize));
-    if (Failed(env) || !size) return false;
+    const uint64_t size = phone::ScreenSize();
+    if (!size) return false;
     const int width = static_cast<int>(size >> 32), height = static_cast<int>(size & 0xffffffff);
     const int route = transport_.GetRoute();
     const auto wanted = ChooseProfile(width, height, request_, OnRelay(transport_));
@@ -177,12 +229,10 @@ bool Host::Configure() {
     screenHeight_ = height;
     route_ = route;
     if (restart) {
-        const bool started = env->CallStaticBooleanMethod(g_java, g_startVideo, wanted.width, wanted.height,
-                                                          wanted.fps, wanted.bitrate);
-        if (Failed(env) || !started) return false;
+        if (!phone::StartVideo(wanted.width, wanted.height, wanted.fps, wanted.bitrate)) return false;
         profile_ = wanted;
     } else {
-        RequestKey();
+        phone::RequestKey();
     }
     return true;
 }
@@ -205,7 +255,7 @@ void Host::Run() {
         }
         if (Stopping()) break;
         if (pendingMove_ && now - lastMove_ >= 12) FlushMove();
-        if (needKey_.exchange(false)) RequestKey();
+        if (needKey_.exchange(false)) phone::RequestKey();
         if (now >= nextCheck) {
             nextCheck = now + 300;
             const auto before = profile_;
@@ -219,9 +269,7 @@ void Host::Run() {
     }
     stop_.store(true);
     ReleaseInput();
-    auto* env = Env();
-    env->CallStaticVoidMethod(g_java, g_stopVideo);
-    Failed(env);
+    phone::StopVideo();
     if (status_.load() >= 0) status_.store(status_.load() == 1 ? -1 : -2);
 }
 
@@ -263,7 +311,7 @@ void Host::Frame(const uint8_t* data, size_t size, bool key, int width, int heig
 
 void Host::SendStatus() {
     std::ostringstream json;
-    json << std::boolalpha << R"({"platform":"android","inputAllowed":)" << !viewOnly_
+    json << std::boolalpha << R"({"platform":")" << phone::kPlatform << R"(","inputAllowed":)" << !viewOnly_
          << R"(,"displayFirstFrameId":0,"activeDisplayIndex":0,"nativeWidth":)" << screenWidth_
          << R"(,"nativeHeight":)" << screenHeight_ << R"(,"streamWidth":)" << profile_->width
          << R"(,"streamHeight":)" << profile_->height << R"(,"fps":)" << profile_->fps
@@ -395,14 +443,7 @@ void Host::Input(Type type, const std::vector<uint8_t>& packet) {
     } else if (type == Type::InputUnicodeText) {
         const auto bytes = std::min<size_t>(packet.size() - sizeof(proto::AppPacketHeader), 4096);
         if (!bytes) return;
-        auto* env = Env();
-        jbyteArray text = env->NewByteArray(static_cast<jsize>(bytes));
-        if (!text) { Failed(env); return; }
-        env->SetByteArrayRegion(text, 0, static_cast<jsize>(bytes),
-                                reinterpret_cast<const jbyte*>(packet.data() + sizeof(proto::AppPacketHeader)));
-        env->CallStaticVoidMethod(g_java, g_onText, text);
-        env->DeleteLocalRef(text);
-        Failed(env);
+        phone::Text(packet.data() + sizeof(proto::AppPacketHeader), bytes);
     }
 }
 
@@ -413,7 +454,14 @@ Host* g_host = nullptr;
 
 #define EXPORT extern "C" __attribute__((visibility("default")))
 
+static void Deliver(const uint8_t* data, size_t size, bool key, int width, int height) {
+    std::lock_guard lock(g_hostMutex);
+    if (g_host) g_host->Frame(data, size, key, width, height, MobileTransport::NowMicros());
+}
+
+#ifdef __ANDROID__
 EXPORT JNIEXPORT void JNICALL Java_com_osmium_osmium_1mobile_PhoneHost_nativeInit(JNIEnv* env, jclass type) {
+    using namespace phone;
     if (g_java) return;
     env->GetJavaVM(&g_vm);
     g_screenSize = env->GetStaticMethodID(type, "screenSize", "()J");
@@ -430,9 +478,21 @@ EXPORT JNIEXPORT void JNICALL Java_com_osmium_osmium_1mobile_PhoneHost_nativeFra
     JNIEnv* env, jclass, jobject buffer, jint offset, jint size, jboolean key, jint width, jint height) {
     const auto* data = static_cast<const uint8_t*>(env->GetDirectBufferAddress(buffer));
     if (!data || offset < 0 || size <= 0 || offset + static_cast<jlong>(size) > env->GetDirectBufferCapacity(buffer)) return;
-    std::lock_guard lock(g_hostMutex);
-    if (g_host) g_host->Frame(data + offset, size, key == JNI_TRUE, width, height, MobileTransport::NowMicros());
+    Deliver(data + offset, size, key == JNI_TRUE, width, height);
 }
+#else
+EXPORT void Deskvia_SetPhone(uint64_t (*screenSize)(), bool (*startVideo)(int32_t, int32_t, int32_t, int32_t),
+                             void (*stopVideo)(), void (*requestKey)()) {
+    phone::g_screenSize = screenSize;
+    phone::g_startVideo = startVideo;
+    phone::g_stopVideo = stopVideo;
+    phone::g_requestKey = requestKey;
+}
+
+EXPORT void Deskvia_PhoneFrame(const uint8_t* data, int32_t size, bool key, int32_t width, int32_t height) {
+    if (data && size > 0) Deliver(data, size, key, width, height);
+}
+#endif
 
 EXPORT int32_t Deskvia_DeriveHostMaterial(void* key, const uint8_t* peer, int32_t peerLen, const uint8_t* token,
                                           const uint8_t* nonce, int32_t nonceLen, const char* code, uint8_t* aes,
@@ -443,7 +503,7 @@ EXPORT int32_t Deskvia_DeriveHostMaterial(void* key, const uint8_t* peer, int32_
 
 // 1 started, 0 nobody arrived, -1 wrong code, -2 the screen could not be captured.
 EXPORT int32_t Deskvia_StartHost(void* handle, const uint8_t* tag, int32_t viewOnly, int32_t timeout, void** out) {
-    if (!handle || !tag || !out || !g_java) return -2;
+    if (!handle || !tag || !out || !phone::Ready()) return -2;
     *out = nullptr;
     auto& transport = *static_cast<MobileTransport*>(handle);
     const auto deadline = MobileTransport::NowMillis() + std::clamp(timeout, 500, 12000);

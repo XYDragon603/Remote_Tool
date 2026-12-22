@@ -58,6 +58,10 @@ jobs:
           flutter pub get
           flutter build ios --release --no-codesign --no-pub
           test "$(xcrun lipo -archs build/ios/iphoneos/Runner.app/Runner)" = arm64
+          # Viewing this phone's screen needs the broadcast extension and the engine calls Dart looks up by name.
+          test -f build/ios/iphoneos/Runner.app/PlugIns/Broadcast.appex/Broadcast
+          xcrun nm -gU build/ios/iphoneos/Runner.app/Runner > "$RUNNER_TEMP/symbols"
+          grep -q _Deskvia_StartHost "$RUNNER_TEMP/symbols"
           stage="$(mktemp -d "$RUNNER_TEMP/ipa.XXXXXX")"
           mkdir "$stage/Payload"
           ditto build/ios/iphoneos/Runner.app "$stage/Payload/Runner.app"
